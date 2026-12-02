@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FX Chart</title>
+<style>
+  :root{--bg:#131722;--panel:#1e222d;--text:#d1d4dc;--muted:#787b86;--line:#2a2e39;--accent:#2962ff;--up:#26a69a;--down:#ef5350}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:13px -apple-system,Segoe UI,Roboto,sans-serif}
+  #app{display:flex;flex-direction:column;height:100%}
+  #bar{display:flex;gap:4px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  select,button{background:transparent;color:var(--text);border:1px solid transparent;border-radius:4px;padding:5px 9px;font:inherit;cursor:pointer}
+  select{background:var(--bg);border-color:var(--line);font-weight:600}
+  button:hover{background:var(--line)}
+  button.on{color:var(--accent);background:rgba(41,98,255,.15)}
+  .sep{width:1px;height:18px;background:var(--line);margin:0 6px}
+  #status{margin-left:auto;color:var(--muted);display:flex;align-items:center;gap:6px}
+  #dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  #dot.live{background:var(--up)} #dot.sim{background:#ff9800} #dot.err{background:var(--down)}
+  #wrap{position:relative;flex:1;min-height:0}
+  #chart{position:absolute;inset:0}
+  #legend{position:absolute;left:10px;top:8px;z-index:3;pointer-events:none;font-size:12px;line-height:1.5;text-shadow:0 0 4px var(--bg)}
+  #legend b{font-size:14px;margin-right:8px}
+  #legend span{margin-right:8px}
+  #banner{display:none;position:absolute;right:70px;top:8px;z-index:3;background:#ff9800;color:#000;padding:4px 8px;border-radius:4px;font-weight:600;font-size:12px}
+  #err{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:var(--panel);border:1px solid var(--down);padding:14px 18px;border-radius:6px;max-width:80%}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <select id="symbol">
+      <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
+      <option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option>
+      <option>NZD/USD</option><option>EUR/GBP</option><option>EUR/JPY</option><option>GBP/JPY</option>
+    </select>
+    <div class="sep"></div>
+    <div id="tfs"></div>
+    <div id="status"><span id="dot"></span><span id="statustext">connecting…</span></div>
+  </div>
+  <div id="wrap">
+    <div id="chart"></div>
+    <div id="legend"></div>
+    <div id="banner">SIMULATED DATA – bridge not configured</div>
+    <div id="err"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(() => {
+  const TFS = [["1m","m1"],["5m","m5"],["15m","m15"],["30m","m30"],["1H","H1"],["4H","H4"],["1D","D1"]];
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  let symbol = params.get("symbol") || localStorage.getItem("fx.symbol") || "EUR/USD";
+  let tf = params.get("tf") || localStorage.getItem("fx.tf") || "m5";
+  let count = 500;
+  const MAX_COUNT = 2000;
+  let loading = false, source = "", pollTimer = null, reqId = 0;
+
+  $("symbol").value = symbol;
+  if ($("symbol").value !== symbol) { symbol = "EUR/USD"; $("symbol").value = symbol; }
+
+  const chart = LightweightCharts.createChart($("chart"), {
+    autoSize: true,
+    layout: { background: { type: "solid", color: "#131722" }, textColor: "#d1d4dc" },
+    grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    rightPriceScale: { borderColor: "#2a2e39" },
+    timeScale: { borderColor: "#2a2e39", timeVisible: true, secondsVisible: false, rightOffset: 6 },
+  });
+  const candles = chart.addCandlestickSeries({
+    upColor: "#26a69a", downColor: "#ef5350", borderVisible: false,
+    wickUpColor: "#26a69a", wickDownColor: "#ef5350",
+    priceFormat: { type: "price", precision: 5, minMove: 0.00001 },
+  });
+  const volume = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
+  chart.priceScale("").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+
+  // timeframe buttons
+  TFS.forEach(([label, code]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.dataset.tf = code;
+    b.onclick = () => { tf = code; count = 500; localStorage.setItem("fx.tf", tf); markTf(); load(true); };
+    $("tfs").appendChild(b);
+  });
+  function markTf() { [...$("tfs").children].forEach(b => b.classList.toggle("on", b.dataset.tf === tf)); }
+  markTf();
+  $("symbol").onchange = e => { symbol = e.target.value; count = 500; localStorage.setItem("fx.symbol", symbol); load(true); };
+
+  function precisionFor(sym) { return sym.includes("JPY") ? 3 : 5; }
+  function applyPrecision() {
+    const p = precisionFor(symbol);
+    candles.applyOptions({ priceFormat: { type: "price", precision: p, minMove: Math.pow(10, -p) } });
+  }
+
+  function setStatus(kind, text) {
+    $("dot").className = kind; $("statustext").textContent = text;
+  }
+  function showError(msg) { const e = $("err"); e.style.display = msg ? "block" : "none"; e.textContent = msg || ""; }
+
+  async function fetchCandles(n) {
+    const url = `/api/candles?symbol=${encodeURIComponent(symbol)}&tf=${tf}&count=${n}`;
+    const r = await fetch(url, { cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    return j;
+  }
+
+  function volColor(c) { return c.close >= c.open ? "rgba(38,166,154,.45)" : "rgba(239,83,80,.45)"; }
+
+  async function load(reset) {
+    if (loading) return;
+    loading = true;
+    const id = ++reqId;
+    clearTimeout(pollTimer);
+    setStatus("", "loading…");
+    try {
+      const prev = reset ? null : chart.timeScale().getVisibleRange();
+      const j = await fetchCandles(count);
+      if (id !== reqId) return;
+      showError("");
+      applyPrecision();
+      candles.setData(j.candles.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
+      volume.setData(j.candles.map(c => ({ time: c.time, value: c.volume || 0, color: volColor(c) })));
+      if (reset) chart.timeScale().fitContent();
+      else if (prev) chart.timeScale().setVisibleRange(prev);
+      source = j.source;
+      $("banner").style.display = source === "simulated" ? "block" : "none";
+      setStatus(source === "simulated" ? "sim" : "live", source === "simulated" ? "simulated" : "FXCM live");
+      updateLegend(j.candles[j.candles.length - 1]);
+    } catch (e) {
+      setStatus("err", "error");
+      showError("Could not load data: " + e.message);
+    } finally {
+      loading = false;
+      schedulePoll();
+    }
+  }
+
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, 3000);
+  }
+  async function poll() {
+    if (document.hidden || loading) return schedulePoll();
+    const id = reqId;
+    try {
+      const j = await fetchCandles(3);
+      if (id !== reqId) return;
+      for (const c of j.candles) {
+        try {
+          candles.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close });
+          volume.update({ time: c.time, value: c.volume || 0, color: volColor(c) });
+        } catch (_) { /* older than last bar */ }
+      }
+      showError("");
+      setStatus(j.source === "simulated" ? "sim" : "live", j.source === "simulated" ? "simulated" : "FXCM live");
+      if (!lastHover) updateLegend(j.candles[j.candles.length - 1]);
+    } catch (e) {
+      setStatus("err", "retrying…");
+    }
+    schedulePoll();
+  }
+
+  // legend
+  let lastHover = false;
+  function fmt(v) { return v == null ? "" : v.toFixed(precisionFor(symbol)); }
+  function updateLegend(c) {
+    if (!c) { $("legend").innerHTML = ""; return; }
+    const col = c.close >= c.open ? "var(--up)" : "var(--down)";
+    $("legend").innerHTML =
+      `<b>${symbol} · ${(TFS.find(t => t[1] === tf) || [tf])[0]}</b>` +
+      `<span style="color:${col}">O ${fmt(c.open)}</span><span style="color:${col}">H ${fmt(c.high)}</span>` +
+      `<span style="color:${col}">L ${fmt(c.low)}</span><span style="color:${col}">C ${fmt(c.close)}</span>`;
+  }
+  chart.subscribeCrosshairMove(p => {
+    const d = p.seriesData && p.seriesData.get(candles);
+    lastHover = !!d;
+    if (d) updateLegend(d);
+  });
+
+  // load more history when scrolling to the left edge
+  chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
+    if (!r || loading || count >= MAX_COUNT) return;
+    if (r.from < 10) { count = Math.min(MAX_COUNT, count * 2); load(false); }
+  });
+
+  load(true);
+})();
+</script>
+</body>
+</html>
