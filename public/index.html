@@ -2,925 +2,192 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FX Chart</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --page:#000; --card:#000; --card-border:#2a2a2a; --text:#f0f3fa; --muted:#787b86;
-    --pill:#262626; --pill-hover:#1c1c1c; --dlg:#0d0d0d; --line:#2a2a2a; --accent:#2962ff;
-    --up:#26a69a; --down:#ef5350; --overlay:rgba(0,0,0,.72);
-  }
-  :root[data-theme="light"]{
-    --page:#eef0f4; --card:#fff; --card-border:#dfe2ea; --text:#131722; --muted:#787b86;
-    --pill:#eceff4; --pill-hover:#f4f6fa; --dlg:#ffffff; --line:#e0e3eb; --overlay:rgba(255,255,255,.8);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;margin:0;background:var(--page);color:var(--text);
-    font:14px/1.3 Roboto,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-  #app{height:100%;display:flex;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-  #card{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);
-    border:1px solid var(--card-border);border-radius:16px;overflow:hidden}
-  .toolbar{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
-  .toolbar.second{padding-top:2px;padding-bottom:10px}
-  .pills{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;min-width:0}
-  .pills::-webkit-scrollbar{display:none}
-  button,select{font:inherit;color:var(--muted);background:transparent;border:0;border-radius:8px;
-    padding:8px 13px;cursor:pointer;white-space:nowrap;font-weight:500;transition:background .15s,color .15s}
-  button:hover{color:var(--text);background:var(--pill-hover)}
-  button.on{color:var(--text);background:var(--pill)}
-  button.tog.on{color:var(--text)}
-  select{color:var(--text);border:1px solid var(--card-border);background:transparent;padding:8px 12px;
-    font-weight:700;appearance:none;-webkit-appearance:none;padding-right:30px;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23787b86' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 10px center}
-  select option{background:#1e1e1e;color:#fff}
-  .sep{width:1px;height:20px;background:var(--line);flex:none}
-  .spacer{flex:1}
-  #status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap;flex:none}
+  :root{--bg:#131722;--panel:#1e222d;--text:#d1d4dc;--muted:#787b86;--line:#2a2e39;--accent:#2962ff;--up:#26a69a;--down:#ef5350}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:13px -apple-system,Segoe UI,Roboto,sans-serif}
+  #app{display:flex;flex-direction:column;height:100%}
+  #bar{display:flex;gap:4px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  select,button{background:transparent;color:var(--text);border:1px solid transparent;border-radius:4px;padding:5px 9px;font:inherit;cursor:pointer}
+  select{background:var(--bg);border-color:var(--line);font-weight:600}
+  button:hover{background:var(--line)}
+  button.on{color:var(--accent);background:rgba(41,98,255,.15)}
+  .sep{width:1px;height:18px;background:var(--line);margin:0 6px}
+  #status{margin-left:auto;color:var(--muted);display:flex;align-items:center;gap:6px}
   #dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-  #dot.live{background:var(--up);box-shadow:0 0 0 0 rgba(38,166,154,.6);animation:pulse 2s infinite}
-  #dot.sim{background:#ff9800} #dot.err{background:var(--down)}
-  @keyframes pulse{70%{box-shadow:0 0 0 7px rgba(38,166,154,0)}100%{box-shadow:0 0 0 0 rgba(38,166,154,0)}}
-  #body{flex:1;min-height:0;display:flex;border-top:1px solid var(--line)}
-  #wrap{position:relative;flex:1;min-width:0;min-height:0}
-  #rail{width:46px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-right:1px solid var(--line)}
-  #rail button{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:8px}
-  #rail svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  #rail .sep{width:22px;height:1px;margin:4px 0}
-  #rail button.on{color:#fff;background:var(--accent)}
-  #rail button.tgl.on{color:var(--text);background:var(--pill)}
-  #chart{touch-action:none}
-  #wrap[data-tool="rect"] #chart,#wrap[data-tool="rect"] #chart *{cursor:crosshair !important}
-  #wrap[data-cur="move"] #chart,#wrap[data-cur="move"] #chart *{cursor:move !important}
-  #wrap[data-cur="nwse"] #chart,#wrap[data-cur="nwse"] #chart *{cursor:nwse-resize !important}
-  #wrap[data-cur="nesw"] #chart,#wrap[data-cur="nesw"] #chart *{cursor:nesw-resize !important}
-  #wrap[data-cur="ns"] #chart,#wrap[data-cur="ns"] #chart *{cursor:ns-resize !important}
-  #wrap[data-cur="ew"] #chart,#wrap[data-cur="ew"] #chart *{cursor:ew-resize !important}
-  #props{display:none;position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;align-items:center;gap:4px;
-    padding:5px 7px;background:var(--card);border:1px solid var(--card-border);border-radius:10px;
-    box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
-  #props.show{display:flex}
-  #props button{padding:0;width:30px;height:30px;display:grid;place-items:center;font-size:15px}
-  #props button.on{color:#fff;background:var(--accent)}
-  #props svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-  #props .sw{width:20px;height:20px;border-radius:50%;flex:none;cursor:pointer;border:2px solid transparent;margin:0 2px}
-  #props .sw.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card) inset}
-  #props .sep{height:20px;margin:0 4px}
-  #props input[type=range]{width:74px;accent-color:var(--accent);margin:0 4px}
-  #hint{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;background:var(--pill);
-    color:var(--text);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;pointer-events:none}
-  #hint.show{display:block}
-  #dlg{display:none;position:fixed;inset:0;z-index:60;place-items:center;background:rgba(0,0,0,.55);padding:12px}
-  #dlg.show{display:grid}
-  #dlgp{position:relative;width:min(470px,100%);max-height:calc(100% - 8px);overflow:auto;background:var(--dlg);color:var(--text);
-    border:1px solid var(--card-border);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.65);padding:18px 20px 16px}
-  #dlgp h3{margin:0;font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
-  #dlgp h3 button{padding:4px 8px;font-size:22px;line-height:1}
-  .tabs{display:flex;gap:22px;margin-top:14px;border-bottom:3px solid var(--pill);overflow-x:auto;scrollbar-width:none}
-  .tabs button{padding:8px 0;border-radius:0;font-size:15px;font-weight:500;border-bottom:3px solid transparent;margin-bottom:-3px;background:transparent!important}
-  .tabs button.on{color:var(--text);border-bottom-color:var(--text)}
-  #dlgb{padding:6px 0 10px;min-height:230px}
-  #dlgp .r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px}
-  #dlgp .r>label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text);cursor:pointer}
-  #dlgp .g{display:flex;gap:8px;align-items:center}
-  #dlgp select,#dlgp input[type=text],#dlgp textarea{background:transparent;color:var(--text);border:1px solid var(--card-border);
-    border-radius:8px;padding:9px 10px;font:inherit;font-weight:500;min-width:0}
-  #dlgp select{padding-right:30px}
-  #dlgp select option{background:#1e1e1e;color:#fff}
-  #dlgp textarea{width:100%;min-height:96px;resize:vertical}
-  #dlgp input[type=text]{width:100%}
-  #dlgp input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1.5px solid var(--muted);border-radius:5px;
-    display:grid;place-content:center;margin:0;cursor:pointer;flex:none}
-  #dlgp input[type=checkbox]:checked{background:var(--text);border-color:var(--text)}
-  #dlgp input[type=checkbox]:checked::after{content:"";width:10px;height:5px;border:2px solid var(--dlg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
-  .cs{width:38px;height:36px;padding:0;border-radius:8px;border:1px solid var(--card-border);cursor:pointer}
-  .tb{width:38px;height:36px;padding:0;border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:15px}
-  .tb.on{background:var(--text);color:var(--dlg)}
-  .foot{display:flex;align-items:center;gap:10px;padding-top:12px}
-  .foot .sp{flex:1}
-  .btn{padding:10px 16px;border-radius:9px;border:1px solid var(--text);color:var(--text);font-weight:500}
-  .btn.pri{background:var(--text);color:var(--dlg)}
-  .btn.ghost{border-color:var(--card-border);padding:10px 14px}
-  #cp,#tm{position:absolute;z-index:70;background:var(--dlg);border:1px solid var(--card-border);border-radius:10px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
-  #cp{width:252px}
-  #cp .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-  #cp .grid i{aspect-ratio:1;border-radius:4px;cursor:pointer;border:1px solid rgba(128,128,128,.25)}
-  #cp .grid i.on{outline:2px solid var(--text);outline-offset:1px}
-  #cp .op{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
-  #cp .op input{flex:1;accent-color:var(--accent)}
-  #cp .cust{margin-top:8px;width:100%;padding:7px;border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:12px}
-  #tm{padding:6px;min-width:170px}#tm button{display:block;width:100%;text-align:left;color:var(--text)}
+  #dot.live{background:var(--up)} #dot.sim{background:#ff9800} #dot.err{background:var(--down)}
+  #wrap{position:relative;flex:1;min-height:0}
   #chart{position:absolute;inset:0}
-  #legend{position:absolute;left:14px;top:4px;max-width:calc(100% - 90px);z-index:3;pointer-events:none;line-height:1.55}
-  #legend .l1{font-size:15px;font-weight:700}
-  #legend .l1 i{font-style:normal;font-weight:400;color:var(--muted);margin-left:6px}
-  #legend .l2{font-size:12.5px;font-weight:500;display:flex;flex-wrap:wrap;column-gap:10px}
-  #legend .k{color:var(--muted);font-weight:400;margin-right:3px}
-  #bar{position:absolute;left:0;right:0;top:0;height:2px;z-index:4;overflow:hidden;opacity:0;transition:opacity .2s}
-  #bar.on{opacity:1}
-  #bar::after{content:"";position:absolute;inset:0;width:35%;background:var(--accent);animation:slide 1s infinite ease-in-out}
-  @keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
-  #banner{display:none;position:absolute;right:76px;top:8px;z-index:3;background:#ff9800;color:#000;
-    padding:4px 9px;border-radius:6px;font-weight:700;font-size:11px;letter-spacing:.02em}
-  #err{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;
-    background:var(--overlay);backdrop-filter:blur(6px);border:1px solid var(--down);padding:14px 18px;
-    border-radius:12px;max-width:85%;text-align:center}
-  #live{display:none;position:absolute;right:76px;bottom:38px;z-index:3;width:36px;height:36px;padding:0;
-    border-radius:50%;background:var(--pill);color:var(--text);font-size:16px;border:1px solid var(--card-border)}
-  @media (max-width:640px){
-    #app{padding:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
-    #card{border-radius:14px}
-    .toolbar{padding:10px 8px 4px;gap:6px}.toolbar.second{padding:2px 8px 8px}
-    button{padding:7px 10px}
-    .toolbar.second{overflow-x:auto;scrollbar-width:none}
-    .toolbar.second::-webkit-scrollbar{display:none}
-    .toolbar.second .pills{overflow:visible;flex:none}
-    #status span#statustext{display:none}
-    #banner{right:auto;left:14px;top:66px}
-    #rail{width:40px;padding:6px 0}#rail button{width:34px;height:34px}
-    #dlgp{padding:14px 14px 12px}#props{top:auto;bottom:42px;gap:2px;padding:4px 5px}#props button{width:28px;height:28px}#props input[type=range]{width:50px}#props .sw{width:18px;height:18px;margin:0 1px}#hint{top:auto;bottom:44px;font-size:11.5px}
-    #legend .l2{font-size:11.5px;column-gap:8px}
-  }
+  #legend{position:absolute;left:10px;top:8px;z-index:3;pointer-events:none;font-size:12px;line-height:1.5;text-shadow:0 0 4px var(--bg)}
+  #legend b{font-size:14px;margin-right:8px}
+  #legend span{margin-right:8px}
+  #banner{display:none;position:absolute;right:70px;top:8px;z-index:3;background:#ff9800;color:#000;padding:4px 8px;border-radius:4px;font-weight:600;font-size:12px}
+  #err{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:var(--panel);border:1px solid var(--down);padding:14px 18px;border-radius:6px;max-width:80%}
 </style>
 </head>
 <body>
-<div id="app"><div id="card">
-  <div class="toolbar">
-    <select id="symbol" aria-label="Symbol">
+<div id="app">
+  <div id="bar">
+    <select id="symbol">
       <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
       <option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option>
       <option>NZD/USD</option><option>EUR/GBP</option><option>EUR/JPY</option><option>GBP/JPY</option>
     </select>
     <div class="sep"></div>
-    <div class="pills" id="tfs"></div>
-    <div class="spacer"></div>
+    <div id="tfs"></div>
     <div id="status"><span id="dot"></span><span id="statustext">connecting…</span></div>
-    <button id="theme" title="Toggle theme" aria-label="Toggle theme">☾</button>
-  </div>
-  <div class="toolbar second">
-    <div class="pills" id="types"></div>
-    <div class="sep"></div>
-    <div class="pills" id="inds"></div>
-  </div>
-  <div id="body">
-  <div id="rail">
-    <button id="t-cursor" class="on" title="Cursor (Esc)" aria-label="Cursor"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg></button>
-    <button id="t-rect" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="10" rx="1"/><circle cx="4" cy="7" r="1.4"/><circle cx="20" cy="17" r="1.4"/></svg></button>
-    <div class="sep"></div>
-    <button id="t-magnet" class="tgl" title="Magnet: snap to candle prices" aria-label="Magnet"><svg viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0012 0V3h-4v8a2 2 0 01-4 0V3z"/><path d="M6 7h4M14 7h4"/></svg></button>
-    <button id="t-eye" class="tgl on" title="Show / hide drawings" aria-label="Show or hide drawings"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button id="t-trash" title="Remove all drawings" aria-label="Remove all drawings"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
   </div>
   <div id="wrap">
-    <div id="bar"></div>
     <div id="chart"></div>
     <div id="legend"></div>
-    <div id="banner">SIMULATED DATA</div>
-    <button id="live" title="Jump to latest" aria-label="Jump to latest">»</button>
+    <div id="banner">SIMULATED DATA – bridge not configured</div>
     <div id="err"></div>
-    <div id="hint"></div>
-    <div id="props">
-      <span id="swatches" style="display:flex"></span>
-      <div class="sep"></div>
-      <input id="op" type="range" min="0" max="60" step="5" title="Fill opacity" aria-label="Fill opacity">
-      <div class="sep"></div>
-      <button data-w="1" title="Thin border">1</button><button data-w="2" title="Medium border">2</button><button data-w="3" title="Thick border">3</button>
-      <div class="sep"></div>
-      <button id="p-set" title="Settings (double-click the rectangle)" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
-      <button id="p-dup" title="Duplicate" aria-label="Duplicate">⧉</button>
-      <button id="p-del" title="Delete (Del)" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-    </div>
   </div>
-  </div>
-</div></div>
+</div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (_) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
-  };
-
   const TFS = [["1m","m1"],["5m","m5"],["15m","m15"],["30m","m30"],["1H","H1"],["4H","H4"],["1D","D1"]];
-  const TYPES = [["Candles","candles"],["Bars","bars"],["Line","line"],["Area","area"],["Baseline","baseline"],["Histogram","histogram"]];
-  const INDS = [
-    { id: "vol",  label: "Volume" },
-    { id: "ma20", label: "MA 20", n: 20, color: "#ff9800" },
-    { id: "ma50", label: "MA 50", n: 50, color: "#2962ff" },
-  ];
-  const THEMES = {
-    dark:  { bg: "#000000", text: "#d1d4dc", grid: "#161616", border: "#2a2a2a", cross: "#758696", label: "#2a2a2a" },
-    light: { bg: "#ffffff", text: "#131722", grid: "#f0f3fa", border: "#e0e3eb", cross: "#9598a1", label: "#131722" },
-  };
-  const UP = "#26a69a", DOWN = "#ef5350";
-  const OFFSET = -new Date().getTimezoneOffset() * 60;   // show times in the viewer's local zone
-  const MAX_COUNT = 2000;
-  const visibleBars = () => Math.max(30, Math.floor($("chart").clientWidth / 9) - 8);
-
+  const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  let symbol = params.get("symbol") || store.get("fx.symbol", "EUR/USD");
-  let tf = params.get("tf") || store.get("fx.tf", "m5");
-  let type = store.get("fx.type", "candles");
-  let theme = store.get("fx.theme", "dark");
-  let on = new Set(store.get("fx.inds", "vol,ma20").split(",").filter(Boolean));
-  if (!THEMES[theme]) theme = "dark";
-  if (!TYPES.some(t => t[1] === type)) type = "candles";
-
-  let bars = [], idx = new Map();
-  let count = 500, exhausted = false, loading = false, reqId = 0, pollTimer = null;
-  let main = null, vol = null, maSeries = {};
+  let symbol = params.get("symbol") || localStorage.getItem("fx.symbol") || "EUR/USD";
+  let tf = params.get("tf") || localStorage.getItem("fx.tf") || "m5";
+  let count = 500;
+  const MAX_COUNT = 2000;
+  let loading = false, source = "", pollTimer = null, reqId = 0;
 
   $("symbol").value = symbol;
   if ($("symbol").value !== symbol) { symbol = "EUR/USD"; $("symbol").value = symbol; }
 
   const chart = LightweightCharts.createChart($("chart"), {
     autoSize: true,
-    layout: { fontFamily: "Roboto, sans-serif", fontSize: 12 },
-    crosshair: { mode: LightweightCharts.CrosshairMode.Normal,
-      vertLine: { style: LightweightCharts.LineStyle.Dashed, width: 1, labelBackgroundColor: THEMES[theme].label },
-      horzLine: { style: LightweightCharts.LineStyle.Dashed, width: 1, labelBackgroundColor: THEMES[theme].label } },
-    rightPriceScale: { scaleMargins: { top: 0.12, bottom: 0.08 } },
-    timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 9, minBarSpacing: 2 },
-    handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false },
+    layout: { background: { type: "solid", color: "#131722" }, textColor: "#d1d4dc" },
+    grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    rightPriceScale: { borderColor: "#2a2e39" },
+    timeScale: { borderColor: "#2a2e39", timeVisible: true, secondsVisible: false, rightOffset: 6 },
   });
+  const candles = chart.addCandlestickSeries({
+    upColor: "#26a69a", downColor: "#ef5350", borderVisible: false,
+    wickUpColor: "#26a69a", wickDownColor: "#ef5350",
+    priceFormat: { type: "price", precision: 5, minMove: 0.00001 },
+  });
+  const volume = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
+  chart.priceScale("").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
-  // ---------- helpers ----------
-  const dec = () => (symbol.includes("JPY") ? 3 : 5);
-  const priceFormat = () => ({ type: "price", precision: dec(), minMove: Math.pow(10, -dec()) });
-  const fmt = v => (v == null ? "–" : v.toFixed(dec()));
-  const tfLabel = () => (TFS.find(t => t[1] === tf) || [tf])[0];
-  const shift = t => t + OFFSET;
-
-  function applyTheme() {
-    const t = THEMES[theme];
-    document.documentElement.dataset.theme = theme;
-    $("theme").textContent = theme === "dark" ? "☾" : "☀";
-    chart.applyOptions({
-      layout: { background: { type: "solid", color: t.bg }, textColor: t.text },
-      grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
-      rightPriceScale: { borderColor: t.border },
-      timeScale: { borderColor: t.border },
-      crosshair: { vertLine: { color: t.cross, labelBackgroundColor: t.label },
-                   horzLine: { color: t.cross, labelBackgroundColor: t.label } },
-    });
-  }
-
-  // ---------- series ----------
-  const dotted = { priceLineStyle: LightweightCharts.LineStyle.Dotted, priceLineWidth: 1 };
-  function makeMain() {
-    if (main) { chart.removeSeries(main); main = null; }
-    const pf = priceFormat();
-    switch (type) {
-      case "candles":
-        main = chart.addCandlestickSeries({ upColor: UP, downColor: DOWN, borderVisible: false,
-          wickUpColor: UP, wickDownColor: DOWN, priceFormat: pf, ...dotted }); break;
-      case "bars":
-        main = chart.addBarSeries({ upColor: UP, downColor: DOWN, priceFormat: pf, ...dotted }); break;
-      case "line":
-        main = chart.addLineSeries({ color: "#2962ff", lineWidth: 2, priceFormat: pf, lastPriceAnimation: 1, ...dotted }); break;
-      case "area":
-        main = chart.addAreaSeries({ lineColor: "#7c4dff", lineWidth: 2, topColor: "rgba(124,77,255,.55)",
-          bottomColor: "rgba(124,77,255,0)", priceFormat: pf, lastPriceAnimation: 1, ...dotted }); break;
-      case "baseline":
-        main = chart.addBaselineSeries({
-          baseValue: { type: "price", price: bars.length ? bars[0].close : 0 },
-          topLineColor: UP, topFillColor1: "rgba(38,166,154,.28)", topFillColor2: "rgba(38,166,154,.04)",
-          bottomLineColor: DOWN, bottomFillColor1: "rgba(239,83,80,.04)", bottomFillColor2: "rgba(239,83,80,.28)",
-          lineWidth: 2, priceFormat: pf, ...dotted }); break;
-      case "histogram":
-        main = chart.addHistogramSeries({ priceFormat: pf, ...dotted }); break;
-    }
-    main.setData(bars.map(mapMain));
-    if (typeof rectPrim !== "undefined") { main.attachPrimitive(rectPrim); rectPrim.redraw(); }
-  }
-  function mapMain(b) {
-    if (type === "candles" || type === "bars") return { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close };
-    if (type === "histogram") return { time: b.time, value: b.close, color: b.close >= b.open ? UP : DOWN };
-    return { time: b.time, value: b.close };
-  }
-  const volColor = b => (b.close >= b.open ? "rgba(38,166,154,.45)" : "rgba(239,83,80,.45)");
-
-  function sma(n, upto) {              // average of last n closes ending at index upto
-    if (upto < n - 1) return null;
-    let s = 0; for (let i = upto - n + 1; i <= upto; i++) s += bars[i].close;
-    return s / n;
-  }
-  function maData(n) {
-    const out = [];
-    for (let i = n - 1; i < bars.length; i++) out.push({ time: bars[i].time, value: sma(n, i) });
-    return out;
-  }
-
-  function syncIndicators() {
-    if (on.has("vol") && !vol) {
-      vol = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol",
-        lastValueVisible: false, priceLineVisible: false });
-      chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    } else if (!on.has("vol") && vol) { chart.removeSeries(vol); vol = null; }
-    if (vol) vol.setData(bars.map(b => ({ time: b.time, value: b.volume || 0, color: volColor(b) })));
-
-    INDS.filter(i => i.n).forEach(i => {
-      if (on.has(i.id) && !maSeries[i.id]) {
-        maSeries[i.id] = chart.addLineSeries({ color: i.color, lineWidth: 2, priceLineVisible: false,
-          lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: priceFormat() });
-      } else if (!on.has(i.id) && maSeries[i.id]) { chart.removeSeries(maSeries[i.id]); delete maSeries[i.id]; }
-      if (maSeries[i.id]) maSeries[i.id].setData(maData(i.n));
-    });
-  }
-
-  // ---------- toolbar ----------
-  function pill(parent, label, cls, handler) {
+  // timeframe buttons
+  TFS.forEach(([label, code]) => {
     const b = document.createElement("button");
-    b.textContent = label; if (cls) b.className = cls; b.onclick = handler; parent.appendChild(b); return b;
-  }
-  const tfBtns = TFS.map(([l, c]) => { const b = pill($("tfs"), l, "", () => {
-    tf = c; store.set("fx.tf", tf); reset(); }); b.dataset.k = c; return b; });
-  const typeBtns = TYPES.map(([l, c]) => { const b = pill($("types"), l, "", () => {
-    type = c; store.set("fx.type", type); markAll(); makeMain(); syncIndicators(); lastLegend(); }); b.dataset.k = c; return b; });
-  const indBtns = INDS.map(i => { const b = pill($("inds"), i.label, "tog", () => {
-    on.has(i.id) ? on.delete(i.id) : on.add(i.id); store.set("fx.inds", [...on].join(",")); markAll(); syncIndicators(); }); b.dataset.k = i.id; return b; });
-  function markAll() {
-    tfBtns.forEach(b => b.classList.toggle("on", b.dataset.k === tf));
-    typeBtns.forEach(b => b.classList.toggle("on", b.dataset.k === type));
-    indBtns.forEach(b => b.classList.toggle("on", on.has(b.dataset.k)));
-  }
-  $("symbol").onchange = e => { symbol = e.target.value; store.set("fx.symbol", symbol); reset(); };
-  $("theme").onclick = () => { theme = theme === "dark" ? "light" : "dark"; store.set("fx.theme", theme); applyTheme(); };
-  $("live").onclick = () => chart.timeScale().scrollToRealTime();
-
-  // ---------- status / errors ----------
-  function setStatus(kind, text) { $("dot").className = kind; $("statustext").textContent = text; }
-  function showError(m) { const e = $("err"); e.style.display = m ? "block" : "none"; e.textContent = m || ""; }
-  function setSource(src) {
-    $("banner").style.display = src === "simulated" ? "block" : "none";
-    setStatus(src === "simulated" ? "sim" : "live", src === "simulated" ? "Simulated" : "FXCM live");
-  }
-
-  // ---------- legend ----------
-  let hovered = null;
-  function legend(i) {
-    const b = bars[i]; if (!b) { $("legend").innerHTML = ""; return; }
-    const prev = bars[i - 1] ? bars[i - 1].close : b.open;
-    const ch = b.close - prev, pc = prev ? (ch / prev) * 100 : 0;
-    const col = b.close >= b.open ? UP : DOWN, cc = ch >= 0 ? UP : DOWN;
-    const kv = (k, v) => `<span style="color:${col}"><span class="k">${k}</span>${fmt(v)}</span>`;
-    $("legend").innerHTML =
-      `<div class="l1">${symbol}<i>· ${tfLabel()} · FXCM</i></div>` +
-      `<div class="l2">${kv("O", b.open)}${kv("H", b.high)}${kv("L", b.low)}${kv("C", b.close)}` +
-      `<span style="color:${cc}">${ch >= 0 ? "+" : ""}${ch.toFixed(dec())} (${ch >= 0 ? "+" : ""}${pc.toFixed(2)}%)</span></div>`;
-  }
-  const lastLegend = () => legend(hovered != null ? hovered : bars.length - 1);
-  chart.subscribeCrosshairMove(p => {
-    hovered = p.time !== undefined && idx.has(p.time) ? idx.get(p.time) : null;
-    lastLegend();
+    b.textContent = label; b.dataset.tf = code;
+    b.onclick = () => { tf = code; count = 500; localStorage.setItem("fx.tf", tf); markTf(); load(true); };
+    $("tfs").appendChild(b);
   });
+  function markTf() { [...$("tfs").children].forEach(b => b.classList.toggle("on", b.dataset.tf === tf)); }
+  markTf();
+  $("symbol").onchange = e => { symbol = e.target.value; count = 500; localStorage.setItem("fx.symbol", symbol); load(true); };
 
-  // ---------- data ----------
+  function precisionFor(sym) { return sym.includes("JPY") ? 3 : 5; }
+  function applyPrecision() {
+    const p = precisionFor(symbol);
+    candles.applyOptions({ priceFormat: { type: "price", precision: p, minMove: Math.pow(10, -p) } });
+  }
+
+  function setStatus(kind, text) {
+    $("dot").className = kind; $("statustext").textContent = text;
+  }
+  function showError(msg) { const e = $("err"); e.style.display = msg ? "block" : "none"; e.textContent = msg || ""; }
+
   async function fetchCandles(n) {
-    const r = await fetch(`/api/candles?symbol=${encodeURIComponent(symbol)}&tf=${tf}&count=${n}`, { cache: "no-store" });
+    const url = `/api/candles?symbol=${encodeURIComponent(symbol)}&tf=${tf}&count=${n}`;
+    const r = await fetch(url, { cache: "no-store" });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
     return j;
   }
-  const norm = c => ({ ...c, time: shift(c.time) });
-  const reindex = () => { idx = new Map(bars.map((b, i) => [b.time, i])); };
 
-  function reset() {
-    count = 500; exhausted = false; bars = []; reindex(); hovered = null; markAll(); loadShapes(); load(true);
-  }
+  function volColor(c) { return c.close >= c.open ? "rgba(38,166,154,.45)" : "rgba(239,83,80,.45)"; }
 
-  async function load(isReset) {
+  async function load(reset) {
     if (loading) return;
-    loading = true; const id = ++reqId; clearTimeout(pollTimer);
-    $("bar").classList.add("on"); if (isReset) setStatus("", "loading…");
+    loading = true;
+    const id = ++reqId;
+    clearTimeout(pollTimer);
+    setStatus("", "loading…");
     try {
-      const keep = isReset ? null : chart.timeScale().getVisibleRange();
-      const asked = count;
-      const j = await fetchCandles(asked);
+      const prev = reset ? null : chart.timeScale().getVisibleRange();
+      const j = await fetchCandles(count);
       if (id !== reqId) return;
-      bars = j.candles.map(norm); reindex();
-      if (bars.length < asked) exhausted = true;
-      showError(""); makeMain(); syncIndicators();
-      if (isReset) {
-        const n = bars.length;
-        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - visibleBars()), to: n + 6 });
-      } else if (keep) chart.timeScale().setVisibleRange(keep);
-      setSource(j.source); lastLegend();
+      showError("");
+      applyPrecision();
+      candles.setData(j.candles.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
+      volume.setData(j.candles.map(c => ({ time: c.time, value: c.volume || 0, color: volColor(c) })));
+      if (reset) chart.timeScale().fitContent();
+      else if (prev) chart.timeScale().setVisibleRange(prev);
+      source = j.source;
+      $("banner").style.display = source === "simulated" ? "block" : "none";
+      setStatus(source === "simulated" ? "sim" : "live", source === "simulated" ? "simulated" : "FXCM live");
+      updateLegend(j.candles[j.candles.length - 1]);
     } catch (e) {
-      setStatus("err", "Error"); showError("Could not load data: " + e.message);
+      setStatus("err", "error");
+      showError("Could not load data: " + e.message);
     } finally {
-      loading = false; $("bar").classList.remove("on"); schedulePoll();
+      loading = false;
+      schedulePoll();
     }
   }
 
-  function schedulePoll() { clearTimeout(pollTimer); pollTimer = setTimeout(poll, 3000); }
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, 3000);
+  }
   async function poll() {
-    if (document.hidden || loading || !bars.length) return schedulePoll();
+    if (document.hidden || loading) return schedulePoll();
     const id = reqId;
     try {
       const j = await fetchCandles(3);
       if (id !== reqId) return;
-      for (const raw of j.candles.map(norm)) {
-        const last = bars[bars.length - 1];
-        if (raw.time < last.time) continue;
-        if (raw.time === last.time) bars[bars.length - 1] = raw; else { bars.push(raw); idx.set(raw.time, bars.length - 1); }
-        main.update(mapMain(raw));
-        if (vol) vol.update({ time: raw.time, value: raw.volume || 0, color: volColor(raw) });
-        INDS.filter(i => i.n && maSeries[i.id]).forEach(i => {
-          const v = sma(i.n, bars.length - 1); if (v != null) maSeries[i.id].update({ time: raw.time, value: v });
-        });
+      for (const c of j.candles) {
+        try {
+          candles.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close });
+          volume.update({ time: c.time, value: c.volume || 0, color: volColor(c) });
+        } catch (_) { /* older than last bar */ }
       }
-      showError(""); setSource(j.source);
-      if (hovered == null) lastLegend();
-    } catch (_) { setStatus("err", "Retrying…"); }
+      showError("");
+      setStatus(j.source === "simulated" ? "sim" : "live", j.source === "simulated" ? "simulated" : "FXCM live");
+      if (!lastHover) updateLegend(j.candles[j.candles.length - 1]);
+    } catch (e) {
+      setStatus("err", "retrying…");
+    }
     schedulePoll();
   }
 
-  // load older history when scrolling to the left edge; show "jump to latest" when scrolled away
+  // legend
+  let lastHover = false;
+  function fmt(v) { return v == null ? "" : v.toFixed(precisionFor(symbol)); }
+  function updateLegend(c) {
+    if (!c) { $("legend").innerHTML = ""; return; }
+    const col = c.close >= c.open ? "var(--up)" : "var(--down)";
+    $("legend").innerHTML =
+      `<b>${symbol} · ${(TFS.find(t => t[1] === tf) || [tf])[0]}</b>` +
+      `<span style="color:${col}">O ${fmt(c.open)}</span><span style="color:${col}">H ${fmt(c.high)}</span>` +
+      `<span style="color:${col}">L ${fmt(c.low)}</span><span style="color:${col}">C ${fmt(c.close)}</span>`;
+  }
+  chart.subscribeCrosshairMove(p => {
+    const d = p.seriesData && p.seriesData.get(candles);
+    lastHover = !!d;
+    if (d) updateLegend(d);
+  });
+
+  // load more history when scrolling to the left edge
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
-    if (!r || !bars.length) return;
-    $("live").style.display = r.to < bars.length - 3 ? "block" : "none";
-    if (!loading && !exhausted && count < MAX_COUNT && r.from < 10) { count = Math.min(MAX_COUNT, count * 2); load(false); }
+    if (!r || loading || count >= MAX_COUNT) return;
+    if (r.from < 10) { count = Math.min(MAX_COUNT, count * 2); load(false); }
   });
 
-
-  // =====================================================================
-  //  Drawing tools: rectangle (anchored to time + price, saved per symbol)
-  // =====================================================================
-  const STEP = { m1: 60, m5: 300, m15: 900, m30: 1800, H1: 3600, H4: 14400, D1: 86400 };
-  const PALETTE = ["#2962ff", "#26a69a", "#ef5350", "#ff9800", "#9c27b0", "#9598a1"];
-  const chartEl = $("chart"), wrapEl = $("wrap");
-  let shapes = [], selId = null, tool = "cursor", drawing = null, drag = null;
-  let blocking = false, blockTimer = null, touchLike = false, lastTap = { id: null, t: 0 };
-  let magnet = store.get("fx.magnet", "0") === "1", showDraw = store.get("fx.showDraw", "1") === "1";
-  let style = {};
-  try { style = JSON.parse(store.get("fx.rectStyle", "{}")) || {}; } catch (_) {}
-  const STYLE_KEYS = ["color", "width", "dash", "fillOn", "fillColor", "fill", "midOn", "midColor", "midDash", "extL", "extR", "tColor", "tSize", "tBold", "tItalic", "vAlign", "hAlign"];
-  const QUICK_KEYS = ["color", "fillColor", "fill", "width", "dash"];
-  const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
-
-  // time <-> logical bar index (works beyond the first/last bar, and across timeframes)
-  function timeToLogical(ts) {
-    const n = bars.length, step = STEP[tf] || 300;
-    if (ts <= bars[0].time) return (ts - bars[0].time) / step;
-    if (ts >= bars[n - 1].time) return n - 1 + (ts - bars[n - 1].time) / step;
-    let lo = 0, hi = n - 1;
-    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (bars[m].time <= ts) lo = m; else hi = m; }
-    return lo + (ts - bars[lo].time) / (bars[hi].time - bars[lo].time);
-  }
-  function logicalToTime(l) {
-    const n = bars.length, step = STEP[tf] || 300;
-    if (l <= 0) return bars[0].time + l * step;
-    if (l >= n - 1) return bars[n - 1].time + (l - (n - 1)) * step;
-    const i = Math.floor(l); return bars[i].time + (l - i) * (bars[i + 1].time - bars[i].time);
-  }
-  const paneW = () => Math.max(0, chartEl.clientWidth - chart.priceScale("right").width());
-  const paneH = () => Math.max(0, chartEl.clientHeight - chart.timeScale().height());
-  function local(e) { const r = chartEl.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  const inPane = p => p.x >= 0 && p.y >= 0 && p.x <= paneW() && p.y <= paneH();
-  const clampPane = p => ({ x: Math.min(Math.max(p.x, 0), paneW()), y: Math.min(Math.max(p.y, 0), paneH()) });
-
-  // pixel -> {t (UTC seconds), p (price)}, with optional magnet snapping to OHLC
-  function toData(px) {
-    if (!main || !bars.length) return null;
-    let l = chart.timeScale().coordinateToLogical(px.x), p = main.coordinateToPrice(px.y);
-    if (l == null || p == null) return null;
-    if (magnet) {
-      const i = Math.min(bars.length - 1, Math.max(0, Math.round(l))), b = bars[i];
-      let best = null;
-      for (const v of [b.open, b.high, b.low, b.close]) {
-        const y = main.priceToCoordinate(v);
-        if (y != null && (best == null || Math.abs(y - px.y) < best.d)) best = { d: Math.abs(y - px.y), v };
-      }
-      if (best && best.d < 28) { l = i; p = best.v; }
-    }
-    return { t: logicalToTime(l) - OFFSET, p };
-  }
-  function pxTime(x) {
-    const l = chart.timeScale().coordinateToLogical(x);
-    return l == null ? null : logicalToTime(l) - OFFSET;
-  }
-  function boxPx(s, ext = true) {
-    if (!main || !bars.length) return null;
-    const ts = chart.timeScale();
-    const x1 = ts.logicalToCoordinate(timeToLogical(s.t1 + OFFSET)), x2 = ts.logicalToCoordinate(timeToLogical(s.t2 + OFFSET));
-    const y1 = main.priceToCoordinate(s.p1), y2 = main.priceToCoordinate(s.p2);
-    if (x1 == null || x2 == null || y1 == null || y2 == null) return null;
-    let L = Math.min(x1, x2), R = Math.max(x1, x2);
-    if (ext && s.extR) R = Math.max(R, paneW());
-    if (ext && s.extL) L = Math.min(L, 0);
-    return { L, R, T: Math.min(y1, y2), B: Math.max(y1, y2) };
-  }
-  const handlesOf = b => [["nw", b.L, b.T], ["n", (b.L + b.R) / 2, b.T], ["ne", b.R, b.T], ["e", b.R, (b.T + b.B) / 2],
-    ["se", b.R, b.B], ["s", (b.L + b.R) / 2, b.B], ["sw", b.L, b.B], ["w", b.L, (b.T + b.B) / 2]];
-  function rgba(hex, a) {
-    const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
-  }
-
-  const DEF = { color: "#2962ff", width: 2, dash: "solid", fillOn: true, fillColor: null, fill: 0.18, midOn: false, midColor: null, midDash: "dashed",
-    extL: false, extR: false, text: "", tColor: "#ffffff", tSize: 14, tBold: false, tItalic: false, vAlign: "bottom", hAlign: "right", vis: null };
-  function normShape(s) {                     // fill in defaults (also upgrades older saved shapes)
-    if (s.ext) { s.extR = true; } delete s.ext;
-    for (const k in DEF) if (s[k] === undefined) s[k] = DEF[k];
-    if (!s.fillColor) s.fillColor = s.color;
-    if (!s.midColor) s.midColor = s.color;
-    return s;
-  }
-  const visOn = s => !s.vis || s.vis.includes(tf);
-  const DASH = { solid: [], dashed: [8, 5], dotted: [2, 4] };
-
-  function paint(c, s, W, H, selected, draft) {
-    normShape(s);
-    const b = boxPx(s); if (!b) return;
-    const w = b.R - b.L, h = b.B - b.T;
-    c.save();
-    if (s.fillOn) { c.fillStyle = rgba(s.fillColor, s.fill); c.fillRect(b.L, b.T, w, h); }
-    // border (edges on an extended side are left open, like TradingView)
-    c.strokeStyle = s.color; c.lineWidth = s.width + (selected ? 0.5 : 0);
-    c.setLineDash(draft ? [5, 4] : DASH[s.dash].map(v => v * Math.max(1, s.width / 2)));
-    c.beginPath();
-    c.moveTo(b.L, b.T); c.lineTo(b.R, b.T); c.moveTo(b.L, b.B); c.lineTo(b.R, b.B);
-    if (!s.extL) { c.moveTo(b.L, b.T); c.lineTo(b.L, b.B); }
-    if (!s.extR) { c.moveTo(b.R, b.T); c.lineTo(b.R, b.B); }
-    c.stroke();
-    if (s.midOn) {
-      c.strokeStyle = s.midColor; c.lineWidth = 1; c.setLineDash(DASH[s.midDash].map(v => v * 1));
-      c.beginPath(); c.moveTo(b.L, (b.T + b.B) / 2); c.lineTo(b.R, (b.T + b.B) / 2); c.stroke();
-    }
-    c.setLineDash([]);
-    if (s.text) {                                  // text, aligned inside the box
-      c.save(); c.beginPath(); c.rect(b.L, b.T, w, h); c.clip();
-      c.font = `${s.tItalic ? "italic " : ""}${s.tBold ? "700" : "500"} ${s.tSize}px Roboto, sans-serif`;
-      c.fillStyle = s.tColor; c.textBaseline = "top"; c.textAlign = s.hAlign;
-      const l = Math.max(b.L, 0) + 8, r = Math.min(b.R, W) - 8, t = Math.max(b.T, 0) + 6, bt = Math.min(b.B, H) - 6;
-      const x = s.hAlign === "left" ? l : s.hAlign === "right" ? r : (l + r) / 2;
-      const lines = s.text.split("\n"), lh = s.tSize * 1.25, tot = lines.length * lh;
-      let y = s.vAlign === "top" ? t : s.vAlign === "bottom" ? bt - tot : (t + bt) / 2 - tot / 2;
-      for (const ln of lines) { c.fillText(ln, x, y); y += lh; }
-      c.restore();
-    }
-    if (selected || draft) {                       // range label: pips + bars
-      const pip = symbol.includes("JPY") ? 0.01 : 0.0001;
-      const pips = Math.abs(s.p1 - s.p2) / pip;
-      const nb = Math.round(Math.abs(timeToLogical(s.t2 + OFFSET) - timeToLogical(s.t1 + OFFSET)));
-      const txt = `${pips.toFixed(1)} pips · ${nb} bars`;
-      c.font = "500 11px Roboto, sans-serif"; c.textAlign = "left"; c.textBaseline = "middle";
-      const tw = c.measureText(txt).width + 14, th = 20;
-      const tx = Math.min(Math.max((Math.max(b.L, 0) + Math.min(b.R, W)) / 2 - tw / 2, 4), W - tw - 4);
-      let ty = b.B + 8; if (ty + th > H - 2) ty = b.T - th - 8;
-      c.fillStyle = rgba(s.color, 0.92); c.beginPath(); c.roundRect(tx, ty, tw, th, 6); c.fill();
-      c.fillStyle = "#fff"; c.fillText(txt, tx + 7, ty + th / 2 + 0.5);
-    }
-    if (selected && !draft) {
-      const bx = boxPx(s, false);
-      c.fillStyle = THEMES[theme].bg; c.strokeStyle = s.color; c.lineWidth = 2;
-      for (const [, x, y] of handlesOf(bx)) { c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill(); c.stroke(); }
-    }
-    c.restore();
-  }
-
-  // the primitive that renders everything on the chart's own canvas (so it pans/zooms with the chart)
-  const rectPrim = {
-    _req: null,
-    attached(p) { this._req = p.requestUpdate; },
-    detached() { this._req = null; },
-    redraw() { if (this._req) this._req(); },
-    updateAllViews() {},
-    paneViews() { return [this._view]; },
-    _view: {
-      zOrder: () => "top",
-      renderer: () => ({
-        draw(target) {
-          target.useMediaCoordinateSpace(({ context, mediaSize }) => {
-            if (!showDraw && !drawing) return;
-            for (const s of shapes) if (visOn(s)) paint(context, s, mediaSize.width, mediaSize.height, s.id === selId, false);
-            if (drawing) paint(context, drawing, mediaSize.width, mediaSize.height, false, true);
-          });
-        },
-      }),
-    },
-  };
-  window.rectPrim = rectPrim;
-  const redraw = () => rectPrim.redraw();
-
-  // ----- persistence (per symbol) -----
-  function save() { store.set("fx.draw." + symbol, JSON.stringify(shapes)); }
-  function loadShapes() {
-    try { shapes = JSON.parse(store.get("fx.draw." + symbol, "[]")); if (!Array.isArray(shapes)) shapes = []; } catch (_) { shapes = []; }
-    shapes.forEach(normShape);
-    selId = null; drawing = null; drag = null; updateProps(); redraw();
-  }
-
-  // ----- selection / quick style bar -----
-  const selShape = () => shapes.find(s => s.id === selId) || null;
-  function select(id) { selId = id; updateProps(); redraw(); }
-  const swWrap = $("swatches");
-  PALETTE.forEach(c => {
-    const d = document.createElement("div"); d.className = "sw"; d.style.background = c; d.dataset.c = c;
-    d.onclick = () => edit(s => { s.color = c; s.fillColor = c; s.midColor = c; }); swWrap.appendChild(d);
-  });
-  function edit(fn) {
-    const s = selShape(); if (!s) return;
-    fn(s); Object.assign(style, pick(s, QUICK_KEYS)); store.set("fx.rectStyle", JSON.stringify(style));
-    save(); updateProps(); redraw();
-  }
-  function updateProps() {
-    const s = selShape();
-    $("props").classList.toggle("show", !!s && tool === "cursor" && !dlgOpen);
-    if (!s) return;
-    [...swWrap.children].forEach(d => d.classList.toggle("on", d.dataset.c === s.color));
-    $("op").value = Math.round(s.fill * 100);
-    document.querySelectorAll("#props button[data-w]").forEach(b => b.classList.toggle("on", +b.dataset.w === Math.round(s.width / 1.5)));
-  }
-  $("op").oninput = e => edit(s => { s.fill = +e.target.value / 100; s.fillOn = true; });
-  document.querySelectorAll("#props button[data-w]").forEach(b => b.onclick = () => edit(s => { s.width = +b.dataset.w * 1.5; }));
-  $("p-set").onclick = () => { if (selId) openSettings(selId); };
-  $("p-dup").onclick = () => {
-    const s = selShape(); if (!s) return;
-    const c = { ...JSON.parse(JSON.stringify(s)), id: uid(), t1: s.t1 + 6 * (STEP[tf] || 300), t2: s.t2 + 6 * (STEP[tf] || 300) };
-    shapes.push(c); save(); select(c.id);
-  };
-  const del = () => { if (!selId) return; shapes = shapes.filter(s => s.id !== selId); selId = null; save(); updateProps(); redraw(); };
-  $("p-del").onclick = del;
-  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-
-  // ----- settings dialog (Style / Text / Coordinates / Visibility) -----
-  let dlgOpen = false, dlgShape = null, dlgSnap = "", dlgTab = "style";
-  const dlg = document.createElement("div"); dlg.id = "dlg";
-  dlg.innerHTML = `<div id="dlgp" role="dialog" aria-label="Rectangle settings">
-      <h3><span>Rectangle</span><button id="d-x" aria-label="Close">×</button></h3>
-      <div class="tabs"><button data-t="style">Style</button><button data-t="text">Text</button><button data-t="coords">Coordinates</button><button data-t="vis">Visibility</button></div>
-      <div id="dlgb"></div>
-      <div class="foot"><button class="btn ghost" id="d-tpl" title="Templates">···</button><span class="sp"></span>
-        <button class="btn" id="d-cancel">Cancel</button><button class="btn pri" id="d-ok">Ok</button></div>
-    </div>`;
-  $("app").appendChild(dlg);
-  const dp = $("dlgp"), db = $("dlgb");
-
-  const mix = (hex, to, f) => {
-    const a = parseInt(hex.slice(1), 16), b2 = parseInt(to.slice(1), 16), ch = sh => Math.round(((a >> sh) & 255) * (1 - f) + ((b2 >> sh) & 255) * f);
-    return "#" + [16, 8, 0].map(sh => ch(sh).toString(16).padStart(2, "0")).join("");
-  };
-  const BASE = ["#f23645", "#ff9800", "#ffeb3b", "#4caf50", "#089981", "#00bcd4", "#2962ff", "#673ab7", "#9c27b0", "#e91e63"];
-  const GRAYS = ["#ffffff", "#dbdbdb", "#b2b5be", "#9598a1", "#787b86", "#5d606b", "#434651", "#2a2e39", "#131722", "#000000"];
-  const PAL = [GRAYS, BASE.map(c => mix(c, "#ffffff", .75)), BASE.map(c => mix(c, "#ffffff", .45)), BASE, BASE.map(c => mix(c, "#000000", .4))];
-  const CHECK = "repeating-conic-gradient(#8884 0% 25%, transparent 0% 50%) 50% / 12px 12px";
-  const paintSwatch = (btn, color, alpha) => { btn.style.background = `linear-gradient(${rgba(color, alpha == null ? 1 : alpha)},${rgba(color, alpha == null ? 1 : alpha)}),${CHECK}`; };
-
-  function closePops() { document.querySelectorAll("#cp,#tm").forEach(n => n.remove()); }
-  function colorPop(btn, get, set, alphaGet, alphaSet) {
-    closePops();
-    const pop = document.createElement("div"); pop.id = "cp";
-    pop.innerHTML = `<div class="grid"></div>${alphaSet ? '<div class="op">Opacity<input type="range" min="0" max="100"><b></b></div>' : ""}<button class="cust">+ Custom colour</button><input type="color" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px">`;
-    const grid = pop.querySelector(".grid");
-    PAL.flat().forEach(c => {
-      const i = document.createElement("i"); i.style.background = c; i.dataset.c = c; if (c.toLowerCase() === get().toLowerCase()) i.className = "on";
-      i.onclick = () => { set(c); grid.querySelectorAll("i").forEach(n => n.classList.toggle("on", n === i)); paintSwatch(btn, c, alphaGet ? alphaGet() : null); };
-      grid.appendChild(i);
-    });
-    if (alphaSet) {
-      const r = pop.querySelector("input[type=range]"), lab = pop.querySelector("b");
-      r.value = Math.round(alphaGet() * 100); lab.textContent = r.value + "%";
-      r.oninput = () => { alphaSet(r.value / 100); lab.textContent = r.value + "%"; paintSwatch(btn, get(), r.value / 100); };
-    }
-    const nat = pop.querySelector("input[type=color]");
-    pop.querySelector(".cust").onclick = () => { nat.value = get(); nat.click(); };
-    nat.oninput = () => { set(nat.value); paintSwatch(btn, nat.value, alphaGet ? alphaGet() : null); };
-    dp.appendChild(pop);
-    const pr = dp.getBoundingClientRect(), br = btn.getBoundingClientRect();
-    const below = br.bottom - pr.top + dp.scrollTop + 6, above = br.top - pr.top + dp.scrollTop - pop.offsetHeight - 6;
-    pop.style.top = (br.bottom + 6 + pop.offsetHeight > pr.bottom - 6 && above > 4 ? above : below) + "px";
-    pop.style.left = Math.max(8, Math.min(br.left - pr.left, pr.width - 262)) + "px";
-  }
-  dp.addEventListener("pointerdown", e => { if (!e.target.closest("#cp,#tm,.cs,#d-tpl")) closePops(); });
-
-  const opt = (arr, cur) => arr.map(([v, l]) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${l}</option>`).join("");
-  const DASHES = [["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]];
-
-  function renderTab() {
-    const s = dlgShape; closePops();
-    dp.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === dlgTab));
-    const live = () => { redraw(); };
-    if (dlgTab === "style") {
-      const ext = s.extL && s.extR ? "LR" : s.extL ? "L" : s.extR ? "R" : "none";
-      db.innerHTML = `
-        <div class="r"><label>Extend</label><select id="d-ext">${opt([["none", "Don't extend"], ["L", "Extend left"], ["R", "Extend right"], ["LR", "Extend left &amp; right"]], ext)}</select></div>
-        <div class="r"><label>Border</label><div class="g"><button class="cs" id="d-bc"></button><select id="d-bd">${opt(DASHES, s.dash)}</select><select id="d-bw">${opt([1, 1.5, 2, 3, 4.5, 6].map(n => [n, n + " px"]), s.width)}</select></div></div>
-        <div class="r"><label><input type="checkbox" id="d-mo"${s.midOn ? " checked" : ""}>Middle line</label><div class="g"><button class="cs" id="d-mc"></button><select id="d-md">${opt(DASHES, s.midDash)}</select></div></div>
-        <div class="r"><label><input type="checkbox" id="d-fo"${s.fillOn ? " checked" : ""}>Background</label><div class="g"><button class="cs" id="d-fc"></button></div></div>`;
-      $("d-ext").onchange = e => { const v = e.target.value; s.extL = v.includes("L"); s.extR = v.includes("R"); live(); };
-      $("d-bd").onchange = e => { s.dash = e.target.value; live(); };
-      $("d-bw").onchange = e => { s.width = +e.target.value; live(); };
-      $("d-md").onchange = e => { s.midDash = e.target.value; live(); };
-      $("d-mo").onchange = e => { s.midOn = e.target.checked; live(); };
-      $("d-fo").onchange = e => { s.fillOn = e.target.checked; live(); };
-      paintSwatch($("d-bc"), s.color); paintSwatch($("d-mc"), s.midColor); paintSwatch($("d-fc"), s.fillColor, s.fill);
-      $("d-bc").onclick = e => colorPop(e.currentTarget, () => s.color, c => { s.color = c; live(); });
-      $("d-mc").onclick = e => colorPop(e.currentTarget, () => s.midColor, c => { s.midColor = c; s.midOn = true; $("d-mo").checked = true; live(); });
-      $("d-fc").onclick = e => colorPop(e.currentTarget, () => s.fillColor, c => { s.fillColor = c; s.fillOn = true; $("d-fo").checked = true; live(); },
-        () => s.fill, a => { s.fill = a; s.fillOn = true; $("d-fo").checked = true; live(); });
-    } else if (dlgTab === "text") {
-      db.innerHTML = `
-        <div class="r" style="min-height:56px"><div class="g"><button class="cs" id="d-tc"></button>
-          <select id="d-ts">${opt([10, 11, 12, 14, 16, 18, 20, 24, 32].map(n => [n, n]), s.tSize)}</select>
-          <button class="tb${s.tBold ? " on" : ""}" id="d-tbd"><b>B</b></button><button class="tb${s.tItalic ? " on" : ""}" id="d-tit"><i>I</i></button></div></div>
-        <textarea id="d-tx" placeholder="Add text"></textarea>
-        <div class="r"><label>Text alignment</label><div class="g"><select id="d-va">${opt([["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]], s.vAlign)}</select>
-          <select id="d-ha">${opt([["left", "Left"], ["center", "Center"], ["right", "Right"]], s.hAlign)}</select></div></div>`;
-      $("d-tx").value = s.text; paintSwatch($("d-tc"), s.tColor);
-      $("d-tx").oninput = e => { s.text = e.target.value; live(); };
-      $("d-ts").onchange = e => { s.tSize = +e.target.value; live(); };
-      $("d-va").onchange = e => { s.vAlign = e.target.value; live(); };
-      $("d-ha").onchange = e => { s.hAlign = e.target.value; live(); };
-      $("d-tbd").onclick = e => { s.tBold = !s.tBold; e.currentTarget.classList.toggle("on", s.tBold); live(); };
-      $("d-tit").onclick = e => { s.tItalic = !s.tItalic; e.currentTarget.classList.toggle("on", s.tItalic); live(); };
-      $("d-tc").onclick = e => colorPop(e.currentTarget, () => s.tColor, c => { s.tColor = c; live(); });
-    } else if (dlgTab === "coords") {
-      const last = bars.length - 1, bar = t => Math.round(timeToLogical(t + OFFSET)) - last;
-      const row = (n, t, p) => `<div class="r"><label>#${n} (price, bar)</label><div class="g" style="flex:1;max-width:260px">
-        <input type="text" inputmode="decimal" data-k="p${n}" value="${p.toFixed(dec())}"><input type="text" inputmode="numeric" data-k="b${n}" value="${bar(t)}"></div></div>`;
-      db.innerHTML = row(1, s.t1, s.p1) + row(2, s.t2, s.p2) +
-        `<div class="r" style="color:var(--muted);font-size:12.5px">Bar 0 is the latest candle; negative numbers are further in the past, positive ones are in the future.</div>`;
-      db.querySelectorAll("input").forEach(inp => inp.onchange = () => {
-        const v = parseFloat(inp.value.replace(",", ".")); if (!isFinite(v)) { renderTab(); return; }
-        const k = inp.dataset.k, n = k[1];
-        if (k[0] === "p") s["p" + n] = v; else s["t" + n] = logicalToTime(v + last) - OFFSET;
-        live(); renderTab();
-      });
-    } else {
-      const names = [["m1", "1 minute"], ["m5", "5 minutes"], ["m15", "15 minutes"], ["m30", "30 minutes"], ["H1", "1 hour"], ["H4", "4 hours"], ["D1", "1 day"]];
-      db.innerHTML = names.map(([c, l]) => `<div class="r"><label><input type="checkbox" data-c="${c}"${!s.vis || s.vis.includes(c) ? " checked" : ""}>${l}</label></div>`).join("");
-      db.querySelectorAll("input").forEach(inp => inp.onchange = () => {
-        const on = [...db.querySelectorAll("input")].filter(i => i.checked).map(i => i.dataset.c);
-        s.vis = on.length === names.length ? null : on; live();
-      });
-    }
-  }
-  dp.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { dlgTab = b.dataset.t; renderTab(); });
-
-  function openSettings(id) {
-    const sh = shapes.find(x => x.id === id); if (!sh) return;
-    dlgShape = sh; dlgSnap = JSON.stringify(sh); dlgOpen = true; dlgTab = "style";
-    select(id); dlg.classList.add("show"); updateProps(); renderTab();
-  }
-  function closeSettings(ok) {
-    if (!dlgOpen) return;
-    closePops(); dlgOpen = false; dlg.classList.remove("show");
-    if (ok) { Object.assign(style, pick(dlgShape, QUICK_KEYS)); store.set("fx.rectStyle", JSON.stringify(style)); save(); }
-    else { const old = JSON.parse(dlgSnap); Object.keys(dlgShape).forEach(k => delete dlgShape[k]); Object.assign(dlgShape, old); }
-    dlgShape = null; updateProps(); redraw();
-  }
-  $("d-ok").onclick = () => closeSettings(true);
-  $("d-cancel").onclick = () => closeSettings(false);
-  $("d-x").onclick = () => closeSettings(false);
-  dlg.addEventListener("pointerdown", e => { if (e.target === dlg) closeSettings(false); });
-  $("d-tpl").onclick = e => {
-    closePops();
-    const m = document.createElement("div"); m.id = "tm";
-    m.innerHTML = `<button data-a="save">Save as default</button><button data-a="apply">Apply default</button>`;
-    dp.appendChild(m);
-    const pr = dp.getBoundingClientRect(), br = e.currentTarget.getBoundingClientRect();
-    m.style.left = (br.left - pr.left) + "px"; m.style.top = (br.top - pr.top + dp.scrollTop - m.offsetHeight - 6) + "px";
-    m.onclick = ev => {
-      const a = ev.target.dataset.a; if (!a) return;
-      if (a === "save") { Object.assign(style, pick(dlgShape, STYLE_KEYS)); store.set("fx.rectStyle", JSON.stringify(style)); }
-      else { Object.assign(dlgShape, DEF, style, { fillColor: style.fillColor || style.color || DEF.color, midColor: style.midColor || style.color || DEF.color }); renderTab(); redraw(); }
-      closePops();
-    };
-  };
-
-  // ----- tool rail -----
-  function setTool(t) {
-    tool = t; drawing = null; drag = null;
-    wrapEl.dataset.tool = t; $("t-cursor").classList.toggle("on", t === "cursor"); $("t-rect").classList.toggle("on", t === "rect");
-    if (t === "rect") { showDraw = true; $("t-eye").classList.add("on"); select(null); }
-    hint(); updateProps(); redraw();
-  }
-  function hint() {
-    const h = $("hint");
-    if (tool !== "rect") { h.classList.remove("show"); return; }
-    h.textContent = drawing && drawing.phase === "await" ? "Now tap / click the opposite corner" : "Drag to draw a rectangle (or tap two corners) · Esc to cancel";
-    h.classList.add("show");
-  }
-  $("t-cursor").onclick = () => setTool("cursor");
-  $("t-rect").onclick = () => setTool(tool === "rect" ? "cursor" : "rect");
-  $("t-magnet").onclick = () => { magnet = !magnet; store.set("fx.magnet", magnet ? "1" : "0"); $("t-magnet").classList.toggle("on", magnet); };
-  $("t-eye").onclick = () => { showDraw = !showDraw; store.set("fx.showDraw", showDraw ? "1" : "0"); $("t-eye").classList.toggle("on", showDraw); if (!showDraw) select(null); redraw(); };
-  $("t-trash").onclick = () => {
-    if (!shapes.length) return;
-    if (confirm(`Remove all ${shapes.length} drawing(s) on ${symbol}?`)) { shapes = []; selId = null; save(); updateProps(); redraw(); }
-  };
-  $("t-magnet").classList.toggle("on", magnet); $("t-eye").classList.toggle("on", showDraw);
-
-  // ----- pointer interaction -----
-  function block(e) { blocking = true; clearTimeout(blockTimer); e.preventDefault(); e.stopPropagation(); }
-  const unblockSoon = () => { clearTimeout(blockTimer); blockTimer = setTimeout(() => { blocking = false; }, 450); };
-  ["mousedown", "touchstart", "mouseup", "touchend", "click"].forEach(t => chartEl.addEventListener(t, e => {
-    if (blocking) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }
-  }, true));
-
-  function hitTest(px) {
-    const tol = touchLike ? 18 : 8, sel = selShape();
-    if (sel) {
-      const b = boxPx(sel, false);
-      if (b) for (const [h, x, y] of handlesOf(b)) if (Math.hypot(px.x - x, px.y - y) <= tol + 2) return { s: sel, mode: h };
-    }
-    for (let i = shapes.length - 1; i >= 0; i--) {
-      if (!visOn(shapes[i])) continue;
-      const b = boxPx(shapes[i], true); if (!b) continue;
-      if (px.x >= b.L - tol / 2 && px.x <= b.R + tol / 2 && px.y >= b.T - tol / 2 && px.y <= b.B + tol / 2) return { s: shapes[i], mode: "move" };
-    }
-    return null;
-  }
-
-  chartEl.addEventListener("pointerdown", e => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    const px = local(e); if (!inPane(px)) return;
-    touchLike = e.pointerType !== "mouse";
-    if (tool === "rect") { block(e); downDraw(px); return; }
-    if (!showDraw) return;
-    const hit = hitTest(px);
-    if (hit) {
-      block(e); select(hit.s.id);
-      drag = { s: hit.s, mode: hit.mode, start: px, box0: boxPx(hit.s, false) };
-      const now = performance.now();
-      if (hit.mode === "move" && lastTap.id === hit.s.id && now - lastTap.t < 380) { drag = null; lastTap = { id: null, t: 0 }; openSettings(hit.s.id); }
-      else lastTap = { id: hit.s.id, t: now };
-    } else if (selId) select(null);
-  }, true);
-
-  function downDraw(px) {
-    const d = toData(clampPane(px)); if (!d) return;
-    if (!drawing) {
-      drawing = normShape({ ...style, t1: d.t, p1: d.p, t2: d.t, p2: d.p, phase: "drag", x0: px.x, y0: px.y });
-    } else if (drawing.phase === "await") { drawing.t2 = d.t; drawing.p2 = d.p; finishDraw(); return; }
-    hint(); redraw();
-  }
-  function finishDraw() {
-    const { phase, x0, y0, ...rest } = drawing;
-    const s = normShape({ ...rest, id: uid() });
-    drawing = null;
-    const b = boxPx(s);
-    if (!b || (b.R - b.L < 3 && b.B - b.T < 3)) { hint(); redraw(); return; }
-    shapes.push(s); save(); setTool("cursor"); select(s.id);
-  }
-  const CUR = { nw: "nwse", se: "nwse", ne: "nesw", sw: "nesw", n: "ns", s: "ns", e: "ew", w: "ew", move: "move" };
-
-  window.addEventListener("pointermove", e => {
-    const px = local(e);
-    if (drag) {
-      const dx = px.x - drag.start.x, dy = px.y - drag.start.y, b = { ...drag.box0 }, m = drag.mode;
-      if (m === "move") { b.L += dx; b.R += dx; b.T += dy; b.B += dy; }
-      else {
-        if (m.includes("w")) b.L += dx; if (m.includes("e")) b.R += dx;
-        if (m.includes("n")) b.T += dy; if (m.includes("s")) b.B += dy;
-      }
-      const L = Math.min(b.L, b.R), R = Math.max(b.L, b.R), T = Math.min(b.T, b.B), B = Math.max(b.T, b.B);
-      const t1 = pxTime(L), t2 = pxTime(R), p1 = main.coordinateToPrice(T), p2 = main.coordinateToPrice(B);
-      if (t1 != null && t2 != null && p1 != null && p2 != null) { Object.assign(drag.s, { t1, t2, p1, p2 }); redraw(); }
-      return;
-    }
-    if (drawing) {
-      const d = toData(clampPane(px));
-      if (d) { drawing.t2 = d.t; drawing.p2 = d.p; redraw(); }
-      return;
-    }
-    if (e.pointerType === "mouse" && tool === "cursor" && showDraw && chartEl.contains(e.target) && inPane(px)) {
-      const h = hitTest(px); wrapEl.dataset.cur = h ? CUR[h.mode] : "";
-    } else if (wrapEl.dataset.cur) wrapEl.dataset.cur = "";
-  });
-  function pointerEnd(e) {
-    if (drag) { drag = null; save(); unblockSoon(); return; }
-    if (drawing && drawing.phase === "drag") {
-      const px = local(e);
-      if (Math.hypot(px.x - drawing.x0, px.y - drawing.y0) > 8) finishDraw(); else { drawing.phase = "await"; hint(); }
-      unblockSoon();
-    } else if (blocking) unblockSoon();
-  }
-  window.addEventListener("pointerup", pointerEnd);
-  window.addEventListener("pointercancel", () => { drag = null; unblockSoon(); });
-
-  window.addEventListener("keydown", e => {
-    const t = e.target && e.target.tagName;
-    if (dlgOpen) {
-      if (e.key === "Escape") { e.preventDefault(); closeSettings(false); }
-      else if (e.key === "Enter" && t !== "TEXTAREA") { e.preventDefault(); closeSettings(true); }
-      return;
-    }
-    if (t === "SELECT" || t === "TEXTAREA" || (t === "INPUT" && e.target.type !== "range")) return;
-    if ((e.key === "Delete" || e.key === "Backspace") && selId) { e.preventDefault(); del(); }
-    else if (e.key === "Escape") { if (drawing) { drawing = null; hint(); redraw(); } else if (tool !== "cursor") setTool("cursor"); else select(null); }
-  });
-  chart.timeScale().subscribeVisibleLogicalRangeChange(redraw);
-  loadShapes();
-
-  applyTheme(); markAll(); load(true);
+  load(true);
 })();
 </script>
 </body>
