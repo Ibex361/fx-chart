@@ -11,12 +11,12 @@
 <style>
   :root{
     --page:#000; --card:#000; --card-border:#2a2a2a; --text:#f0f3fa; --muted:#787b86;
-    --pill:#262626; --pill-hover:#1c1c1c; --line:#2a2a2a; --accent:#2962ff;
+    --pill:#262626; --pill-hover:#1c1c1c; --dlg:#0d0d0d; --line:#2a2a2a; --accent:#2962ff;
     --up:#26a69a; --down:#ef5350; --overlay:rgba(0,0,0,.72);
   }
   :root[data-theme="light"]{
     --page:#eef0f4; --card:#fff; --card-border:#dfe2ea; --text:#131722; --muted:#787b86;
-    --pill:#eceff4; --pill-hover:#f4f6fa; --line:#e0e3eb; --overlay:rgba(255,255,255,.8);
+    --pill:#eceff4; --pill-hover:#f4f6fa; --dlg:#ffffff; --line:#e0e3eb; --overlay:rgba(255,255,255,.8);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;margin:0;background:var(--page);color:var(--text);
@@ -74,6 +74,46 @@
   #hint{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;background:var(--pill);
     color:var(--text);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;pointer-events:none}
   #hint.show{display:block}
+  #dlg{display:none;position:fixed;inset:0;z-index:60;place-items:center;background:rgba(0,0,0,.55);padding:12px}
+  #dlg.show{display:grid}
+  #dlgp{position:relative;width:min(470px,100%);max-height:calc(100% - 8px);overflow:auto;background:var(--dlg);color:var(--text);
+    border:1px solid var(--card-border);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.65);padding:18px 20px 16px}
+  #dlgp h3{margin:0;font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  #dlgp h3 button{padding:4px 8px;font-size:22px;line-height:1}
+  .tabs{display:flex;gap:22px;margin-top:14px;border-bottom:3px solid var(--pill);overflow-x:auto;scrollbar-width:none}
+  .tabs button{padding:8px 0;border-radius:0;font-size:15px;font-weight:500;border-bottom:3px solid transparent;margin-bottom:-3px;background:transparent!important}
+  .tabs button.on{color:var(--text);border-bottom-color:var(--text)}
+  #dlgb{padding:6px 0 10px;min-height:230px}
+  #dlgp .r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px}
+  #dlgp .r>label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text);cursor:pointer}
+  #dlgp .g{display:flex;gap:8px;align-items:center}
+  #dlgp select,#dlgp input[type=text],#dlgp textarea{background:transparent;color:var(--text);border:1px solid var(--card-border);
+    border-radius:8px;padding:9px 10px;font:inherit;font-weight:500;min-width:0}
+  #dlgp select{padding-right:30px}
+  #dlgp select option{background:#1e1e1e;color:#fff}
+  #dlgp textarea{width:100%;min-height:96px;resize:vertical}
+  #dlgp input[type=text]{width:100%}
+  #dlgp input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1.5px solid var(--muted);border-radius:5px;
+    display:grid;place-content:center;margin:0;cursor:pointer;flex:none}
+  #dlgp input[type=checkbox]:checked{background:var(--text);border-color:var(--text)}
+  #dlgp input[type=checkbox]:checked::after{content:"";width:10px;height:5px;border:2px solid var(--dlg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+  .cs{width:38px;height:36px;padding:0;border-radius:8px;border:1px solid var(--card-border);cursor:pointer}
+  .tb{width:38px;height:36px;padding:0;border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:15px}
+  .tb.on{background:var(--text);color:var(--dlg)}
+  .foot{display:flex;align-items:center;gap:10px;padding-top:12px}
+  .foot .sp{flex:1}
+  .btn{padding:10px 16px;border-radius:9px;border:1px solid var(--text);color:var(--text);font-weight:500}
+  .btn.pri{background:var(--text);color:var(--dlg)}
+  .btn.ghost{border-color:var(--card-border);padding:10px 14px}
+  #cp,#tm{position:absolute;z-index:70;background:var(--dlg);border:1px solid var(--card-border);border-radius:10px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+  #cp{width:252px}
+  #cp .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+  #cp .grid i{aspect-ratio:1;border-radius:4px;cursor:pointer;border:1px solid rgba(128,128,128,.25)}
+  #cp .grid i.on{outline:2px solid var(--text);outline-offset:1px}
+  #cp .op{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
+  #cp .op input{flex:1;accent-color:var(--accent)}
+  #cp .cust{margin-top:8px;width:100%;padding:7px;border:1px solid var(--card-border);border-radius:8px;color:var(--text);font-size:12px}
+  #tm{padding:6px;min-width:170px}#tm button{display:block;width:100%;text-align:left;color:var(--text)}
   #chart{position:absolute;inset:0}
   #legend{position:absolute;left:14px;top:4px;max-width:calc(100% - 90px);z-index:3;pointer-events:none;line-height:1.55}
   #legend .l1{font-size:15px;font-weight:700}
@@ -102,7 +142,7 @@
     #status span#statustext{display:none}
     #banner{right:auto;left:14px;top:66px}
     #rail{width:40px;padding:6px 0}#rail button{width:34px;height:34px}
-    #props{top:auto;bottom:42px;gap:2px;padding:4px 5px}#props button{width:28px;height:28px}#props input[type=range]{width:50px}#props .sw{width:18px;height:18px;margin:0 1px}#hint{top:auto;bottom:44px;font-size:11.5px}
+    #dlgp{padding:14px 14px 12px}#props{top:auto;bottom:42px;gap:2px;padding:4px 5px}#props button{width:28px;height:28px}#props input[type=range]{width:50px}#props .sw{width:18px;height:18px;margin:0 1px}#hint{top:auto;bottom:44px;font-size:11.5px}
     #legend .l2{font-size:11.5px;column-gap:8px}
   }
 </style>
@@ -150,7 +190,7 @@
       <div class="sep"></div>
       <button data-w="1" title="Thin border">1</button><button data-w="2" title="Medium border">2</button><button data-w="3" title="Thick border">3</button>
       <div class="sep"></div>
-      <button id="p-ext" title="Extend to the right" aria-label="Extend right">⇥</button>
+      <button id="p-set" title="Settings (double-click the rectangle)" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
       <button id="p-dup" title="Duplicate" aria-label="Duplicate">⧉</button>
       <button id="p-del" title="Delete (Del)" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
     </div>
@@ -417,10 +457,13 @@
   const PALETTE = ["#2962ff", "#26a69a", "#ef5350", "#ff9800", "#9c27b0", "#9598a1"];
   const chartEl = $("chart"), wrapEl = $("wrap");
   let shapes = [], selId = null, tool = "cursor", drawing = null, drag = null;
-  let blocking = false, blockTimer = null, touchLike = false;
+  let blocking = false, blockTimer = null, touchLike = false, lastTap = { id: null, t: 0 };
   let magnet = store.get("fx.magnet", "0") === "1", showDraw = store.get("fx.showDraw", "1") === "1";
-  let style = { color: "#2962ff", fill: 0.18, width: 2 };
-  try { Object.assign(style, JSON.parse(store.get("fx.rectStyle", "{}"))); } catch (_) {}
+  let style = {};
+  try { style = JSON.parse(store.get("fx.rectStyle", "{}")) || {}; } catch (_) {}
+  const STYLE_KEYS = ["color", "width", "dash", "fillOn", "fillColor", "fill", "midOn", "midColor", "midDash", "extL", "extR", "tColor", "tSize", "tBold", "tItalic", "vAlign", "hAlign"];
+  const QUICK_KEYS = ["color", "fillColor", "fill", "width", "dash"];
+  const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
   // time <-> logical bar index (works beyond the first/last bar, and across timeframes)
   function timeToLogical(ts) {
@@ -469,8 +512,10 @@
     const x1 = ts.logicalToCoordinate(timeToLogical(s.t1 + OFFSET)), x2 = ts.logicalToCoordinate(timeToLogical(s.t2 + OFFSET));
     const y1 = main.priceToCoordinate(s.p1), y2 = main.priceToCoordinate(s.p2);
     if (x1 == null || x2 == null || y1 == null || y2 == null) return null;
-    let R = Math.max(x1, x2); if (ext && s.ext) R = Math.max(R, paneW());
-    return { L: Math.min(x1, x2), R, T: Math.min(y1, y2), B: Math.max(y1, y2) };
+    let L = Math.min(x1, x2), R = Math.max(x1, x2);
+    if (ext && s.extR) R = Math.max(R, paneW());
+    if (ext && s.extL) L = Math.min(L, 0);
+    return { L, R, T: Math.min(y1, y2), B: Math.max(y1, y2) };
   }
   const handlesOf = b => [["nw", b.L, b.T], ["n", (b.L + b.R) / 2, b.T], ["ne", b.R, b.T], ["e", b.R, (b.T + b.B) / 2],
     ["se", b.R, b.B], ["s", (b.L + b.R) / 2, b.B], ["sw", b.L, b.B], ["w", b.L, (b.T + b.B) / 2]];
@@ -478,28 +523,59 @@
     const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
   }
 
+  const DEF = { color: "#2962ff", width: 2, dash: "solid", fillOn: true, fillColor: null, fill: 0.18, midOn: false, midColor: null, midDash: "dashed",
+    extL: false, extR: false, text: "", tColor: "#ffffff", tSize: 14, tBold: false, tItalic: false, vAlign: "bottom", hAlign: "right", vis: null };
+  function normShape(s) {                     // fill in defaults (also upgrades older saved shapes)
+    if (s.ext) { s.extR = true; } delete s.ext;
+    for (const k in DEF) if (s[k] === undefined) s[k] = DEF[k];
+    if (!s.fillColor) s.fillColor = s.color;
+    if (!s.midColor) s.midColor = s.color;
+    return s;
+  }
+  const visOn = s => !s.vis || s.vis.includes(tf);
+  const DASH = { solid: [], dashed: [8, 5], dotted: [2, 4] };
+
   function paint(c, s, W, H, selected, draft) {
+    normShape(s);
     const b = boxPx(s); if (!b) return;
     const w = b.R - b.L, h = b.B - b.T;
     c.save();
-    c.fillStyle = rgba(s.color, s.fill); c.fillRect(b.L, b.T, w, h);
-    c.strokeStyle = s.color; c.lineWidth = s.width + (selected ? 0.5 : 0); c.lineJoin = "miter";
-    if (draft) c.setLineDash([5, 4]);
+    if (s.fillOn) { c.fillStyle = rgba(s.fillColor, s.fill); c.fillRect(b.L, b.T, w, h); }
+    // border (edges on an extended side are left open, like TradingView)
+    c.strokeStyle = s.color; c.lineWidth = s.width + (selected ? 0.5 : 0);
+    c.setLineDash(draft ? [5, 4] : DASH[s.dash].map(v => v * Math.max(1, s.width / 2)));
     c.beginPath();
-    if (s.ext) { c.moveTo(b.R, b.T); c.lineTo(b.L, b.T); c.lineTo(b.L, b.B); c.lineTo(b.R, b.B); }
-    else c.rect(b.L, b.T, w, h);
-    c.stroke(); c.setLineDash([]);
+    c.moveTo(b.L, b.T); c.lineTo(b.R, b.T); c.moveTo(b.L, b.B); c.lineTo(b.R, b.B);
+    if (!s.extL) { c.moveTo(b.L, b.T); c.lineTo(b.L, b.B); }
+    if (!s.extR) { c.moveTo(b.R, b.T); c.lineTo(b.R, b.B); }
+    c.stroke();
+    if (s.midOn) {
+      c.strokeStyle = s.midColor; c.lineWidth = 1; c.setLineDash(DASH[s.midDash].map(v => v * 1));
+      c.beginPath(); c.moveTo(b.L, (b.T + b.B) / 2); c.lineTo(b.R, (b.T + b.B) / 2); c.stroke();
+    }
+    c.setLineDash([]);
+    if (s.text) {                                  // text, aligned inside the box
+      c.save(); c.beginPath(); c.rect(b.L, b.T, w, h); c.clip();
+      c.font = `${s.tItalic ? "italic " : ""}${s.tBold ? "700" : "500"} ${s.tSize}px Roboto, sans-serif`;
+      c.fillStyle = s.tColor; c.textBaseline = "top"; c.textAlign = s.hAlign;
+      const l = Math.max(b.L, 0) + 8, r = Math.min(b.R, W) - 8, t = Math.max(b.T, 0) + 6, bt = Math.min(b.B, H) - 6;
+      const x = s.hAlign === "left" ? l : s.hAlign === "right" ? r : (l + r) / 2;
+      const lines = s.text.split("\n"), lh = s.tSize * 1.25, tot = lines.length * lh;
+      let y = s.vAlign === "top" ? t : s.vAlign === "bottom" ? bt - tot : (t + bt) / 2 - tot / 2;
+      for (const ln of lines) { c.fillText(ln, x, y); y += lh; }
+      c.restore();
+    }
     if (selected || draft) {                       // range label: pips + bars
       const pip = symbol.includes("JPY") ? 0.01 : 0.0001;
       const pips = Math.abs(s.p1 - s.p2) / pip;
       const nb = Math.round(Math.abs(timeToLogical(s.t2 + OFFSET) - timeToLogical(s.t1 + OFFSET)));
       const txt = `${pips.toFixed(1)} pips · ${nb} bars`;
-      c.font = "500 11px Roboto, sans-serif";
+      c.font = "500 11px Roboto, sans-serif"; c.textAlign = "left"; c.textBaseline = "middle";
       const tw = c.measureText(txt).width + 14, th = 20;
-      let tx = Math.min(Math.max((b.L + Math.min(b.R, W)) / 2 - tw / 2, 4), W - tw - 4);
+      const tx = Math.min(Math.max((Math.max(b.L, 0) + Math.min(b.R, W)) / 2 - tw / 2, 4), W - tw - 4);
       let ty = b.B + 8; if (ty + th > H - 2) ty = b.T - th - 8;
       c.fillStyle = rgba(s.color, 0.92); c.beginPath(); c.roundRect(tx, ty, tw, th, 6); c.fill();
-      c.fillStyle = "#fff"; c.textBaseline = "middle"; c.fillText(txt, tx + 7, ty + th / 2 + 0.5);
+      c.fillStyle = "#fff"; c.fillText(txt, tx + 7, ty + th / 2 + 0.5);
     }
     if (selected && !draft) {
       const bx = boxPx(s, false);
@@ -523,7 +599,7 @@
         draw(target) {
           target.useMediaCoordinateSpace(({ context, mediaSize }) => {
             if (!showDraw && !drawing) return;
-            for (const s of shapes) paint(context, s, mediaSize.width, mediaSize.height, s.id === selId, false);
+            for (const s of shapes) if (visOn(s)) paint(context, s, mediaSize.width, mediaSize.height, s.id === selId, false);
             if (drawing) paint(context, drawing, mediaSize.width, mediaSize.height, false, true);
           });
         },
@@ -537,42 +613,187 @@
   function save() { store.set("fx.draw." + symbol, JSON.stringify(shapes)); }
   function loadShapes() {
     try { shapes = JSON.parse(store.get("fx.draw." + symbol, "[]")); if (!Array.isArray(shapes)) shapes = []; } catch (_) { shapes = []; }
+    shapes.forEach(normShape);
     selId = null; drawing = null; drag = null; updateProps(); redraw();
   }
 
-  // ----- selection / properties bar -----
+  // ----- selection / quick style bar -----
   const selShape = () => shapes.find(s => s.id === selId) || null;
   function select(id) { selId = id; updateProps(); redraw(); }
   const swWrap = $("swatches");
   PALETTE.forEach(c => {
     const d = document.createElement("div"); d.className = "sw"; d.style.background = c; d.dataset.c = c;
-    d.onclick = () => edit(s => { s.color = c; }); swWrap.appendChild(d);
+    d.onclick = () => edit(s => { s.color = c; s.fillColor = c; s.midColor = c; }); swWrap.appendChild(d);
   });
   function edit(fn) {
     const s = selShape(); if (!s) return;
-    fn(s); style = { color: s.color, fill: s.fill, width: s.width }; store.set("fx.rectStyle", JSON.stringify(style));
+    fn(s); Object.assign(style, pick(s, QUICK_KEYS)); store.set("fx.rectStyle", JSON.stringify(style));
     save(); updateProps(); redraw();
   }
   function updateProps() {
     const s = selShape();
-    $("props").classList.toggle("show", !!s && tool === "cursor");
+    $("props").classList.toggle("show", !!s && tool === "cursor" && !dlgOpen);
     if (!s) return;
     [...swWrap.children].forEach(d => d.classList.toggle("on", d.dataset.c === s.color));
     $("op").value = Math.round(s.fill * 100);
     document.querySelectorAll("#props button[data-w]").forEach(b => b.classList.toggle("on", +b.dataset.w === Math.round(s.width / 1.5)));
-    $("p-ext").classList.toggle("on", !!s.ext);
   }
-  $("op").oninput = e => edit(s => { s.fill = +e.target.value / 100; });
+  $("op").oninput = e => edit(s => { s.fill = +e.target.value / 100; s.fillOn = true; });
   document.querySelectorAll("#props button[data-w]").forEach(b => b.onclick = () => edit(s => { s.width = +b.dataset.w * 1.5; }));
-  $("p-ext").onclick = () => edit(s => { s.ext = !s.ext; });
+  $("p-set").onclick = () => { if (selId) openSettings(selId); };
   $("p-dup").onclick = () => {
     const s = selShape(); if (!s) return;
-    const c = { ...s, id: uid(), t1: s.t1 + 6 * (STEP[tf] || 300), t2: s.t2 + 6 * (STEP[tf] || 300) };
+    const c = { ...JSON.parse(JSON.stringify(s)), id: uid(), t1: s.t1 + 6 * (STEP[tf] || 300), t2: s.t2 + 6 * (STEP[tf] || 300) };
     shapes.push(c); save(); select(c.id);
   };
   const del = () => { if (!selId) return; shapes = shapes.filter(s => s.id !== selId); selId = null; save(); updateProps(); redraw(); };
   $("p-del").onclick = del;
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // ----- settings dialog (Style / Text / Coordinates / Visibility) -----
+  let dlgOpen = false, dlgShape = null, dlgSnap = "", dlgTab = "style";
+  const dlg = document.createElement("div"); dlg.id = "dlg";
+  dlg.innerHTML = `<div id="dlgp" role="dialog" aria-label="Rectangle settings">
+      <h3><span>Rectangle</span><button id="d-x" aria-label="Close">×</button></h3>
+      <div class="tabs"><button data-t="style">Style</button><button data-t="text">Text</button><button data-t="coords">Coordinates</button><button data-t="vis">Visibility</button></div>
+      <div id="dlgb"></div>
+      <div class="foot"><button class="btn ghost" id="d-tpl" title="Templates">···</button><span class="sp"></span>
+        <button class="btn" id="d-cancel">Cancel</button><button class="btn pri" id="d-ok">Ok</button></div>
+    </div>`;
+  $("app").appendChild(dlg);
+  const dp = $("dlgp"), db = $("dlgb");
+
+  const mix = (hex, to, f) => {
+    const a = parseInt(hex.slice(1), 16), b2 = parseInt(to.slice(1), 16), ch = sh => Math.round(((a >> sh) & 255) * (1 - f) + ((b2 >> sh) & 255) * f);
+    return "#" + [16, 8, 0].map(sh => ch(sh).toString(16).padStart(2, "0")).join("");
+  };
+  const BASE = ["#f23645", "#ff9800", "#ffeb3b", "#4caf50", "#089981", "#00bcd4", "#2962ff", "#673ab7", "#9c27b0", "#e91e63"];
+  const GRAYS = ["#ffffff", "#dbdbdb", "#b2b5be", "#9598a1", "#787b86", "#5d606b", "#434651", "#2a2e39", "#131722", "#000000"];
+  const PAL = [GRAYS, BASE.map(c => mix(c, "#ffffff", .75)), BASE.map(c => mix(c, "#ffffff", .45)), BASE, BASE.map(c => mix(c, "#000000", .4))];
+  const CHECK = "repeating-conic-gradient(#8884 0% 25%, transparent 0% 50%) 50% / 12px 12px";
+  const paintSwatch = (btn, color, alpha) => { btn.style.background = `linear-gradient(${rgba(color, alpha == null ? 1 : alpha)},${rgba(color, alpha == null ? 1 : alpha)}),${CHECK}`; };
+
+  function closePops() { document.querySelectorAll("#cp,#tm").forEach(n => n.remove()); }
+  function colorPop(btn, get, set, alphaGet, alphaSet) {
+    closePops();
+    const pop = document.createElement("div"); pop.id = "cp";
+    pop.innerHTML = `<div class="grid"></div>${alphaSet ? '<div class="op">Opacity<input type="range" min="0" max="100"><b></b></div>' : ""}<button class="cust">+ Custom colour</button><input type="color" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px">`;
+    const grid = pop.querySelector(".grid");
+    PAL.flat().forEach(c => {
+      const i = document.createElement("i"); i.style.background = c; i.dataset.c = c; if (c.toLowerCase() === get().toLowerCase()) i.className = "on";
+      i.onclick = () => { set(c); grid.querySelectorAll("i").forEach(n => n.classList.toggle("on", n === i)); paintSwatch(btn, c, alphaGet ? alphaGet() : null); };
+      grid.appendChild(i);
+    });
+    if (alphaSet) {
+      const r = pop.querySelector("input[type=range]"), lab = pop.querySelector("b");
+      r.value = Math.round(alphaGet() * 100); lab.textContent = r.value + "%";
+      r.oninput = () => { alphaSet(r.value / 100); lab.textContent = r.value + "%"; paintSwatch(btn, get(), r.value / 100); };
+    }
+    const nat = pop.querySelector("input[type=color]");
+    pop.querySelector(".cust").onclick = () => { nat.value = get(); nat.click(); };
+    nat.oninput = () => { set(nat.value); paintSwatch(btn, nat.value, alphaGet ? alphaGet() : null); };
+    dp.appendChild(pop);
+    const pr = dp.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    const below = br.bottom - pr.top + dp.scrollTop + 6, above = br.top - pr.top + dp.scrollTop - pop.offsetHeight - 6;
+    pop.style.top = (br.bottom + 6 + pop.offsetHeight > pr.bottom - 6 && above > 4 ? above : below) + "px";
+    pop.style.left = Math.max(8, Math.min(br.left - pr.left, pr.width - 262)) + "px";
+  }
+  dp.addEventListener("pointerdown", e => { if (!e.target.closest("#cp,#tm,.cs,#d-tpl")) closePops(); });
+
+  const opt = (arr, cur) => arr.map(([v, l]) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${l}</option>`).join("");
+  const DASHES = [["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]];
+
+  function renderTab() {
+    const s = dlgShape; closePops();
+    dp.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === dlgTab));
+    const live = () => { redraw(); };
+    if (dlgTab === "style") {
+      const ext = s.extL && s.extR ? "LR" : s.extL ? "L" : s.extR ? "R" : "none";
+      db.innerHTML = `
+        <div class="r"><label>Extend</label><select id="d-ext">${opt([["none", "Don't extend"], ["L", "Extend left"], ["R", "Extend right"], ["LR", "Extend left &amp; right"]], ext)}</select></div>
+        <div class="r"><label>Border</label><div class="g"><button class="cs" id="d-bc"></button><select id="d-bd">${opt(DASHES, s.dash)}</select><select id="d-bw">${opt([1, 1.5, 2, 3, 4.5, 6].map(n => [n, n + " px"]), s.width)}</select></div></div>
+        <div class="r"><label><input type="checkbox" id="d-mo"${s.midOn ? " checked" : ""}>Middle line</label><div class="g"><button class="cs" id="d-mc"></button><select id="d-md">${opt(DASHES, s.midDash)}</select></div></div>
+        <div class="r"><label><input type="checkbox" id="d-fo"${s.fillOn ? " checked" : ""}>Background</label><div class="g"><button class="cs" id="d-fc"></button></div></div>`;
+      $("d-ext").onchange = e => { const v = e.target.value; s.extL = v.includes("L"); s.extR = v.includes("R"); live(); };
+      $("d-bd").onchange = e => { s.dash = e.target.value; live(); };
+      $("d-bw").onchange = e => { s.width = +e.target.value; live(); };
+      $("d-md").onchange = e => { s.midDash = e.target.value; live(); };
+      $("d-mo").onchange = e => { s.midOn = e.target.checked; live(); };
+      $("d-fo").onchange = e => { s.fillOn = e.target.checked; live(); };
+      paintSwatch($("d-bc"), s.color); paintSwatch($("d-mc"), s.midColor); paintSwatch($("d-fc"), s.fillColor, s.fill);
+      $("d-bc").onclick = e => colorPop(e.currentTarget, () => s.color, c => { s.color = c; live(); });
+      $("d-mc").onclick = e => colorPop(e.currentTarget, () => s.midColor, c => { s.midColor = c; s.midOn = true; $("d-mo").checked = true; live(); });
+      $("d-fc").onclick = e => colorPop(e.currentTarget, () => s.fillColor, c => { s.fillColor = c; s.fillOn = true; $("d-fo").checked = true; live(); },
+        () => s.fill, a => { s.fill = a; s.fillOn = true; $("d-fo").checked = true; live(); });
+    } else if (dlgTab === "text") {
+      db.innerHTML = `
+        <div class="r" style="min-height:56px"><div class="g"><button class="cs" id="d-tc"></button>
+          <select id="d-ts">${opt([10, 11, 12, 14, 16, 18, 20, 24, 32].map(n => [n, n]), s.tSize)}</select>
+          <button class="tb${s.tBold ? " on" : ""}" id="d-tbd"><b>B</b></button><button class="tb${s.tItalic ? " on" : ""}" id="d-tit"><i>I</i></button></div></div>
+        <textarea id="d-tx" placeholder="Add text"></textarea>
+        <div class="r"><label>Text alignment</label><div class="g"><select id="d-va">${opt([["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]], s.vAlign)}</select>
+          <select id="d-ha">${opt([["left", "Left"], ["center", "Center"], ["right", "Right"]], s.hAlign)}</select></div></div>`;
+      $("d-tx").value = s.text; paintSwatch($("d-tc"), s.tColor);
+      $("d-tx").oninput = e => { s.text = e.target.value; live(); };
+      $("d-ts").onchange = e => { s.tSize = +e.target.value; live(); };
+      $("d-va").onchange = e => { s.vAlign = e.target.value; live(); };
+      $("d-ha").onchange = e => { s.hAlign = e.target.value; live(); };
+      $("d-tbd").onclick = e => { s.tBold = !s.tBold; e.currentTarget.classList.toggle("on", s.tBold); live(); };
+      $("d-tit").onclick = e => { s.tItalic = !s.tItalic; e.currentTarget.classList.toggle("on", s.tItalic); live(); };
+      $("d-tc").onclick = e => colorPop(e.currentTarget, () => s.tColor, c => { s.tColor = c; live(); });
+    } else if (dlgTab === "coords") {
+      const last = bars.length - 1, bar = t => Math.round(timeToLogical(t + OFFSET)) - last;
+      const row = (n, t, p) => `<div class="r"><label>#${n} (price, bar)</label><div class="g" style="flex:1;max-width:260px">
+        <input type="text" inputmode="decimal" data-k="p${n}" value="${p.toFixed(dec())}"><input type="text" inputmode="numeric" data-k="b${n}" value="${bar(t)}"></div></div>`;
+      db.innerHTML = row(1, s.t1, s.p1) + row(2, s.t2, s.p2) +
+        `<div class="r" style="color:var(--muted);font-size:12.5px">Bar 0 is the latest candle; negative numbers are further in the past, positive ones are in the future.</div>`;
+      db.querySelectorAll("input").forEach(inp => inp.onchange = () => {
+        const v = parseFloat(inp.value.replace(",", ".")); if (!isFinite(v)) { renderTab(); return; }
+        const k = inp.dataset.k, n = k[1];
+        if (k[0] === "p") s["p" + n] = v; else s["t" + n] = logicalToTime(v + last) - OFFSET;
+        live(); renderTab();
+      });
+    } else {
+      const names = [["m1", "1 minute"], ["m5", "5 minutes"], ["m15", "15 minutes"], ["m30", "30 minutes"], ["H1", "1 hour"], ["H4", "4 hours"], ["D1", "1 day"]];
+      db.innerHTML = names.map(([c, l]) => `<div class="r"><label><input type="checkbox" data-c="${c}"${!s.vis || s.vis.includes(c) ? " checked" : ""}>${l}</label></div>`).join("");
+      db.querySelectorAll("input").forEach(inp => inp.onchange = () => {
+        const on = [...db.querySelectorAll("input")].filter(i => i.checked).map(i => i.dataset.c);
+        s.vis = on.length === names.length ? null : on; live();
+      });
+    }
+  }
+  dp.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { dlgTab = b.dataset.t; renderTab(); });
+
+  function openSettings(id) {
+    const sh = shapes.find(x => x.id === id); if (!sh) return;
+    dlgShape = sh; dlgSnap = JSON.stringify(sh); dlgOpen = true; dlgTab = "style";
+    select(id); dlg.classList.add("show"); updateProps(); renderTab();
+  }
+  function closeSettings(ok) {
+    if (!dlgOpen) return;
+    closePops(); dlgOpen = false; dlg.classList.remove("show");
+    if (ok) { Object.assign(style, pick(dlgShape, QUICK_KEYS)); store.set("fx.rectStyle", JSON.stringify(style)); save(); }
+    else { const old = JSON.parse(dlgSnap); Object.keys(dlgShape).forEach(k => delete dlgShape[k]); Object.assign(dlgShape, old); }
+    dlgShape = null; updateProps(); redraw();
+  }
+  $("d-ok").onclick = () => closeSettings(true);
+  $("d-cancel").onclick = () => closeSettings(false);
+  $("d-x").onclick = () => closeSettings(false);
+  dlg.addEventListener("pointerdown", e => { if (e.target === dlg) closeSettings(false); });
+  $("d-tpl").onclick = e => {
+    closePops();
+    const m = document.createElement("div"); m.id = "tm";
+    m.innerHTML = `<button data-a="save">Save as default</button><button data-a="apply">Apply default</button>`;
+    dp.appendChild(m);
+    const pr = dp.getBoundingClientRect(), br = e.currentTarget.getBoundingClientRect();
+    m.style.left = (br.left - pr.left) + "px"; m.style.top = (br.top - pr.top + dp.scrollTop - m.offsetHeight - 6) + "px";
+    m.onclick = ev => {
+      const a = ev.target.dataset.a; if (!a) return;
+      if (a === "save") { Object.assign(style, pick(dlgShape, STYLE_KEYS)); store.set("fx.rectStyle", JSON.stringify(style)); }
+      else { Object.assign(dlgShape, DEF, style, { fillColor: style.fillColor || style.color || DEF.color, midColor: style.midColor || style.color || DEF.color }); renderTab(); redraw(); }
+      closePops();
+    };
+  };
 
   // ----- tool rail -----
   function setTool(t) {
@@ -611,6 +832,7 @@
       if (b) for (const [h, x, y] of handlesOf(b)) if (Math.hypot(px.x - x, px.y - y) <= tol + 2) return { s: sel, mode: h };
     }
     for (let i = shapes.length - 1; i >= 0; i--) {
+      if (!visOn(shapes[i])) continue;
       const b = boxPx(shapes[i], true); if (!b) continue;
       if (px.x >= b.L - tol / 2 && px.x <= b.R + tol / 2 && px.y >= b.T - tol / 2 && px.y <= b.B + tol / 2) return { s: shapes[i], mode: "move" };
     }
@@ -627,18 +849,22 @@
     if (hit) {
       block(e); select(hit.s.id);
       drag = { s: hit.s, mode: hit.mode, start: px, box0: boxPx(hit.s, false) };
+      const now = performance.now();
+      if (hit.mode === "move" && lastTap.id === hit.s.id && now - lastTap.t < 380) { drag = null; lastTap = { id: null, t: 0 }; openSettings(hit.s.id); }
+      else lastTap = { id: hit.s.id, t: now };
     } else if (selId) select(null);
   }, true);
 
   function downDraw(px) {
     const d = toData(clampPane(px)); if (!d) return;
     if (!drawing) {
-      drawing = { t1: d.t, p1: d.p, t2: d.t, p2: d.p, ...style, ext: false, phase: "drag", x0: px.x, y0: px.y };
+      drawing = normShape({ ...style, t1: d.t, p1: d.p, t2: d.t, p2: d.p, phase: "drag", x0: px.x, y0: px.y });
     } else if (drawing.phase === "await") { drawing.t2 = d.t; drawing.p2 = d.p; finishDraw(); return; }
     hint(); redraw();
   }
   function finishDraw() {
-    const s = { id: uid(), t1: drawing.t1, p1: drawing.p1, t2: drawing.t2, p2: drawing.p2, color: drawing.color, fill: drawing.fill, width: drawing.width, ext: false };
+    const { phase, x0, y0, ...rest } = drawing;
+    const s = normShape({ ...rest, id: uid() });
     drawing = null;
     const b = boxPx(s);
     if (!b || (b.R - b.L < 3 && b.B - b.T < 3)) { hint(); redraw(); return; }
@@ -682,7 +908,12 @@
 
   window.addEventListener("keydown", e => {
     const t = e.target && e.target.tagName;
-    if (t === "SELECT" || (t === "INPUT" && e.target.type !== "range")) return;
+    if (dlgOpen) {
+      if (e.key === "Escape") { e.preventDefault(); closeSettings(false); }
+      else if (e.key === "Enter" && t !== "TEXTAREA") { e.preventDefault(); closeSettings(true); }
+      return;
+    }
+    if (t === "SELECT" || t === "TEXTAREA" || (t === "INPUT" && e.target.type !== "range")) return;
     if ((e.key === "Delete" || e.key === "Backspace") && selId) { e.preventDefault(); del(); }
     else if (e.key === "Escape") { if (drawing) { drawing = null; hint(); redraw(); } else if (tool !== "cursor") setTool("cursor"); else select(null); }
   });
