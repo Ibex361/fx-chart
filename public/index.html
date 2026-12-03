@@ -2,192 +2,361 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>FX Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#131722;--panel:#1e222d;--text:#d1d4dc;--muted:#787b86;--line:#2a2e39;--accent:#2962ff;--up:#26a69a;--down:#ef5350}
-  *{box-sizing:border-box}
-  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:13px -apple-system,Segoe UI,Roboto,sans-serif}
-  #app{display:flex;flex-direction:column;height:100%}
-  #bar{display:flex;gap:4px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-  select,button{background:transparent;color:var(--text);border:1px solid transparent;border-radius:4px;padding:5px 9px;font:inherit;cursor:pointer}
-  select{background:var(--bg);border-color:var(--line);font-weight:600}
-  button:hover{background:var(--line)}
-  button.on{color:var(--accent);background:rgba(41,98,255,.15)}
-  .sep{width:1px;height:18px;background:var(--line);margin:0 6px}
-  #status{margin-left:auto;color:var(--muted);display:flex;align-items:center;gap:6px}
+  :root{
+    --page:#000; --card:#000; --card-border:#2a2a2a; --text:#f0f3fa; --muted:#787b86;
+    --pill:#262626; --pill-hover:#1c1c1c; --line:#2a2a2a; --accent:#2962ff;
+    --up:#26a69a; --down:#ef5350; --overlay:rgba(0,0,0,.72);
+  }
+  :root[data-theme="light"]{
+    --page:#eef0f4; --card:#fff; --card-border:#dfe2ea; --text:#131722; --muted:#787b86;
+    --pill:#eceff4; --pill-hover:#f4f6fa; --line:#e0e3eb; --overlay:rgba(255,255,255,.8);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:var(--page);color:var(--text);
+    font:14px/1.3 Roboto,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+  #app{height:100%;display:flex;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  #card{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);
+    border:1px solid var(--card-border);border-radius:16px;overflow:hidden}
+  .toolbar{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
+  .toolbar.second{padding-top:2px;padding-bottom:10px}
+  .pills{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;min-width:0}
+  .pills::-webkit-scrollbar{display:none}
+  button,select{font:inherit;color:var(--muted);background:transparent;border:0;border-radius:8px;
+    padding:8px 13px;cursor:pointer;white-space:nowrap;font-weight:500;transition:background .15s,color .15s}
+  button:hover{color:var(--text);background:var(--pill-hover)}
+  button.on{color:var(--text);background:var(--pill)}
+  button.tog.on{color:var(--text)}
+  select{color:var(--text);border:1px solid var(--card-border);background:transparent;padding:8px 12px;
+    font-weight:700;appearance:none;-webkit-appearance:none;padding-right:30px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23787b86' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center}
+  select option{background:#1e1e1e;color:#fff}
+  .sep{width:1px;height:20px;background:var(--line);flex:none}
+  .spacer{flex:1}
+  #status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap;flex:none}
   #dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-  #dot.live{background:var(--up)} #dot.sim{background:#ff9800} #dot.err{background:var(--down)}
+  #dot.live{background:var(--up);box-shadow:0 0 0 0 rgba(38,166,154,.6);animation:pulse 2s infinite}
+  #dot.sim{background:#ff9800} #dot.err{background:var(--down)}
+  @keyframes pulse{70%{box-shadow:0 0 0 7px rgba(38,166,154,0)}100%{box-shadow:0 0 0 0 rgba(38,166,154,0)}}
   #wrap{position:relative;flex:1;min-height:0}
   #chart{position:absolute;inset:0}
-  #legend{position:absolute;left:10px;top:8px;z-index:3;pointer-events:none;font-size:12px;line-height:1.5;text-shadow:0 0 4px var(--bg)}
-  #legend b{font-size:14px;margin-right:8px}
-  #legend span{margin-right:8px}
-  #banner{display:none;position:absolute;right:70px;top:8px;z-index:3;background:#ff9800;color:#000;padding:4px 8px;border-radius:4px;font-weight:600;font-size:12px}
-  #err{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:var(--panel);border:1px solid var(--down);padding:14px 18px;border-radius:6px;max-width:80%}
+  #legend{position:absolute;left:14px;top:4px;max-width:calc(100% - 90px);z-index:3;pointer-events:none;line-height:1.55}
+  #legend .l1{font-size:15px;font-weight:700}
+  #legend .l1 i{font-style:normal;font-weight:400;color:var(--muted);margin-left:6px}
+  #legend .l2{font-size:12.5px;font-weight:500;display:flex;flex-wrap:wrap;column-gap:10px}
+  #legend .k{color:var(--muted);font-weight:400;margin-right:3px}
+  #bar{position:absolute;left:0;right:0;top:0;height:2px;z-index:4;overflow:hidden;opacity:0;transition:opacity .2s}
+  #bar.on{opacity:1}
+  #bar::after{content:"";position:absolute;inset:0;width:35%;background:var(--accent);animation:slide 1s infinite ease-in-out}
+  @keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+  #banner{display:none;position:absolute;right:76px;top:8px;z-index:3;background:#ff9800;color:#000;
+    padding:4px 9px;border-radius:6px;font-weight:700;font-size:11px;letter-spacing:.02em}
+  #err{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;
+    background:var(--overlay);backdrop-filter:blur(6px);border:1px solid var(--down);padding:14px 18px;
+    border-radius:12px;max-width:85%;text-align:center}
+  #live{display:none;position:absolute;right:76px;bottom:38px;z-index:3;width:36px;height:36px;padding:0;
+    border-radius:50%;background:var(--pill);color:var(--text);font-size:16px;border:1px solid var(--card-border)}
+  @media (max-width:640px){
+    #app{padding:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+    #card{border-radius:14px}
+    .toolbar{padding:10px 8px 4px;gap:6px}.toolbar.second{padding:2px 8px 8px}
+    button{padding:7px 10px}
+    .toolbar.second{overflow-x:auto;scrollbar-width:none}
+    .toolbar.second::-webkit-scrollbar{display:none}
+    .toolbar.second .pills{overflow:visible;flex:none}
+    #status span#statustext{display:none}
+    #banner{right:auto;left:14px;top:66px}
+    #legend .l2{font-size:11.5px;column-gap:8px}
+  }
 </style>
 </head>
 <body>
-<div id="app">
-  <div id="bar">
-    <select id="symbol">
+<div id="app"><div id="card">
+  <div class="toolbar">
+    <select id="symbol" aria-label="Symbol">
       <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
       <option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option>
       <option>NZD/USD</option><option>EUR/GBP</option><option>EUR/JPY</option><option>GBP/JPY</option>
     </select>
     <div class="sep"></div>
-    <div id="tfs"></div>
+    <div class="pills" id="tfs"></div>
+    <div class="spacer"></div>
     <div id="status"><span id="dot"></span><span id="statustext">connecting…</span></div>
+    <button id="theme" title="Toggle theme" aria-label="Toggle theme">☾</button>
+  </div>
+  <div class="toolbar second">
+    <div class="pills" id="types"></div>
+    <div class="sep"></div>
+    <div class="pills" id="inds"></div>
   </div>
   <div id="wrap">
+    <div id="bar"></div>
     <div id="chart"></div>
     <div id="legend"></div>
-    <div id="banner">SIMULATED DATA – bridge not configured</div>
+    <div id="banner">SIMULATED DATA</div>
+    <button id="live" title="Jump to latest" aria-label="Jump to latest">»</button>
     <div id="err"></div>
   </div>
-</div>
+</div></div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 (() => {
-  const TFS = [["1m","m1"],["5m","m5"],["15m","m15"],["30m","m30"],["1H","H1"],["4H","H4"],["1D","D1"]];
   const $ = id => document.getElementById(id);
-  const params = new URLSearchParams(location.search);
-  let symbol = params.get("symbol") || localStorage.getItem("fx.symbol") || "EUR/USD";
-  let tf = params.get("tf") || localStorage.getItem("fx.tf") || "m5";
-  let count = 500;
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+  };
+
+  const TFS = [["1m","m1"],["5m","m5"],["15m","m15"],["30m","m30"],["1H","H1"],["4H","H4"],["1D","D1"]];
+  const TYPES = [["Candles","candles"],["Bars","bars"],["Line","line"],["Area","area"],["Baseline","baseline"],["Histogram","histogram"]];
+  const INDS = [
+    { id: "vol",  label: "Volume" },
+    { id: "ma20", label: "MA 20", n: 20, color: "#ff9800" },
+    { id: "ma50", label: "MA 50", n: 50, color: "#2962ff" },
+  ];
+  const THEMES = {
+    dark:  { bg: "#000000", text: "#d1d4dc", grid: "#161616", border: "#2a2a2a", cross: "#758696", label: "#2a2a2a" },
+    light: { bg: "#ffffff", text: "#131722", grid: "#f0f3fa", border: "#e0e3eb", cross: "#9598a1", label: "#131722" },
+  };
+  const UP = "#26a69a", DOWN = "#ef5350";
+  const OFFSET = -new Date().getTimezoneOffset() * 60;   // show times in the viewer's local zone
   const MAX_COUNT = 2000;
-  let loading = false, source = "", pollTimer = null, reqId = 0;
+  const visibleBars = () => Math.max(30, Math.floor($("chart").clientWidth / 9) - 8);
+
+  const params = new URLSearchParams(location.search);
+  let symbol = params.get("symbol") || store.get("fx.symbol", "EUR/USD");
+  let tf = params.get("tf") || store.get("fx.tf", "m5");
+  let type = store.get("fx.type", "candles");
+  let theme = store.get("fx.theme", "dark");
+  let on = new Set(store.get("fx.inds", "vol,ma20").split(",").filter(Boolean));
+  if (!THEMES[theme]) theme = "dark";
+  if (!TYPES.some(t => t[1] === type)) type = "candles";
+
+  let bars = [], idx = new Map();
+  let count = 500, exhausted = false, loading = false, reqId = 0, pollTimer = null;
+  let main = null, vol = null, maSeries = {};
 
   $("symbol").value = symbol;
   if ($("symbol").value !== symbol) { symbol = "EUR/USD"; $("symbol").value = symbol; }
 
   const chart = LightweightCharts.createChart($("chart"), {
     autoSize: true,
-    layout: { background: { type: "solid", color: "#131722" }, textColor: "#d1d4dc" },
-    grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
-    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-    rightPriceScale: { borderColor: "#2a2e39" },
-    timeScale: { borderColor: "#2a2e39", timeVisible: true, secondsVisible: false, rightOffset: 6 },
+    layout: { fontFamily: "Roboto, sans-serif", fontSize: 12 },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal,
+      vertLine: { style: LightweightCharts.LineStyle.Dashed, width: 1, labelBackgroundColor: THEMES[theme].label },
+      horzLine: { style: LightweightCharts.LineStyle.Dashed, width: 1, labelBackgroundColor: THEMES[theme].label } },
+    rightPriceScale: { scaleMargins: { top: 0.12, bottom: 0.08 } },
+    timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 9, minBarSpacing: 2 },
+    handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false },
   });
-  const candles = chart.addCandlestickSeries({
-    upColor: "#26a69a", downColor: "#ef5350", borderVisible: false,
-    wickUpColor: "#26a69a", wickDownColor: "#ef5350",
-    priceFormat: { type: "price", precision: 5, minMove: 0.00001 },
-  });
-  const volume = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
-  chart.priceScale("").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
-  // timeframe buttons
-  TFS.forEach(([label, code]) => {
+  // ---------- helpers ----------
+  const dec = () => (symbol.includes("JPY") ? 3 : 5);
+  const priceFormat = () => ({ type: "price", precision: dec(), minMove: Math.pow(10, -dec()) });
+  const fmt = v => (v == null ? "–" : v.toFixed(dec()));
+  const tfLabel = () => (TFS.find(t => t[1] === tf) || [tf])[0];
+  const shift = t => t + OFFSET;
+
+  function applyTheme() {
+    const t = THEMES[theme];
+    document.documentElement.dataset.theme = theme;
+    $("theme").textContent = theme === "dark" ? "☾" : "☀";
+    chart.applyOptions({
+      layout: { background: { type: "solid", color: t.bg }, textColor: t.text },
+      grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
+      rightPriceScale: { borderColor: t.border },
+      timeScale: { borderColor: t.border },
+      crosshair: { vertLine: { color: t.cross, labelBackgroundColor: t.label },
+                   horzLine: { color: t.cross, labelBackgroundColor: t.label } },
+    });
+  }
+
+  // ---------- series ----------
+  const dotted = { priceLineStyle: LightweightCharts.LineStyle.Dotted, priceLineWidth: 1 };
+  function makeMain() {
+    if (main) { chart.removeSeries(main); main = null; }
+    const pf = priceFormat();
+    switch (type) {
+      case "candles":
+        main = chart.addCandlestickSeries({ upColor: UP, downColor: DOWN, borderVisible: false,
+          wickUpColor: UP, wickDownColor: DOWN, priceFormat: pf, ...dotted }); break;
+      case "bars":
+        main = chart.addBarSeries({ upColor: UP, downColor: DOWN, priceFormat: pf, ...dotted }); break;
+      case "line":
+        main = chart.addLineSeries({ color: "#2962ff", lineWidth: 2, priceFormat: pf, lastPriceAnimation: 1, ...dotted }); break;
+      case "area":
+        main = chart.addAreaSeries({ lineColor: "#7c4dff", lineWidth: 2, topColor: "rgba(124,77,255,.55)",
+          bottomColor: "rgba(124,77,255,0)", priceFormat: pf, lastPriceAnimation: 1, ...dotted }); break;
+      case "baseline":
+        main = chart.addBaselineSeries({
+          baseValue: { type: "price", price: bars.length ? bars[0].close : 0 },
+          topLineColor: UP, topFillColor1: "rgba(38,166,154,.28)", topFillColor2: "rgba(38,166,154,.04)",
+          bottomLineColor: DOWN, bottomFillColor1: "rgba(239,83,80,.04)", bottomFillColor2: "rgba(239,83,80,.28)",
+          lineWidth: 2, priceFormat: pf, ...dotted }); break;
+      case "histogram":
+        main = chart.addHistogramSeries({ priceFormat: pf, ...dotted }); break;
+    }
+    main.setData(bars.map(mapMain));
+  }
+  function mapMain(b) {
+    if (type === "candles" || type === "bars") return { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close };
+    if (type === "histogram") return { time: b.time, value: b.close, color: b.close >= b.open ? UP : DOWN };
+    return { time: b.time, value: b.close };
+  }
+  const volColor = b => (b.close >= b.open ? "rgba(38,166,154,.45)" : "rgba(239,83,80,.45)");
+
+  function sma(n, upto) {              // average of last n closes ending at index upto
+    if (upto < n - 1) return null;
+    let s = 0; for (let i = upto - n + 1; i <= upto; i++) s += bars[i].close;
+    return s / n;
+  }
+  function maData(n) {
+    const out = [];
+    for (let i = n - 1; i < bars.length; i++) out.push({ time: bars[i].time, value: sma(n, i) });
+    return out;
+  }
+
+  function syncIndicators() {
+    if (on.has("vol") && !vol) {
+      vol = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol",
+        lastValueVisible: false, priceLineVisible: false });
+      chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    } else if (!on.has("vol") && vol) { chart.removeSeries(vol); vol = null; }
+    if (vol) vol.setData(bars.map(b => ({ time: b.time, value: b.volume || 0, color: volColor(b) })));
+
+    INDS.filter(i => i.n).forEach(i => {
+      if (on.has(i.id) && !maSeries[i.id]) {
+        maSeries[i.id] = chart.addLineSeries({ color: i.color, lineWidth: 2, priceLineVisible: false,
+          lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: priceFormat() });
+      } else if (!on.has(i.id) && maSeries[i.id]) { chart.removeSeries(maSeries[i.id]); delete maSeries[i.id]; }
+      if (maSeries[i.id]) maSeries[i.id].setData(maData(i.n));
+    });
+  }
+
+  // ---------- toolbar ----------
+  function pill(parent, label, cls, handler) {
     const b = document.createElement("button");
-    b.textContent = label; b.dataset.tf = code;
-    b.onclick = () => { tf = code; count = 500; localStorage.setItem("fx.tf", tf); markTf(); load(true); };
-    $("tfs").appendChild(b);
+    b.textContent = label; if (cls) b.className = cls; b.onclick = handler; parent.appendChild(b); return b;
+  }
+  const tfBtns = TFS.map(([l, c]) => { const b = pill($("tfs"), l, "", () => {
+    tf = c; store.set("fx.tf", tf); reset(); }); b.dataset.k = c; return b; });
+  const typeBtns = TYPES.map(([l, c]) => { const b = pill($("types"), l, "", () => {
+    type = c; store.set("fx.type", type); markAll(); makeMain(); syncIndicators(); lastLegend(); }); b.dataset.k = c; return b; });
+  const indBtns = INDS.map(i => { const b = pill($("inds"), i.label, "tog", () => {
+    on.has(i.id) ? on.delete(i.id) : on.add(i.id); store.set("fx.inds", [...on].join(",")); markAll(); syncIndicators(); }); b.dataset.k = i.id; return b; });
+  function markAll() {
+    tfBtns.forEach(b => b.classList.toggle("on", b.dataset.k === tf));
+    typeBtns.forEach(b => b.classList.toggle("on", b.dataset.k === type));
+    indBtns.forEach(b => b.classList.toggle("on", on.has(b.dataset.k)));
+  }
+  $("symbol").onchange = e => { symbol = e.target.value; store.set("fx.symbol", symbol); reset(); };
+  $("theme").onclick = () => { theme = theme === "dark" ? "light" : "dark"; store.set("fx.theme", theme); applyTheme(); };
+  $("live").onclick = () => chart.timeScale().scrollToRealTime();
+
+  // ---------- status / errors ----------
+  function setStatus(kind, text) { $("dot").className = kind; $("statustext").textContent = text; }
+  function showError(m) { const e = $("err"); e.style.display = m ? "block" : "none"; e.textContent = m || ""; }
+  function setSource(src) {
+    $("banner").style.display = src === "simulated" ? "block" : "none";
+    setStatus(src === "simulated" ? "sim" : "live", src === "simulated" ? "Simulated" : "FXCM live");
+  }
+
+  // ---------- legend ----------
+  let hovered = null;
+  function legend(i) {
+    const b = bars[i]; if (!b) { $("legend").innerHTML = ""; return; }
+    const prev = bars[i - 1] ? bars[i - 1].close : b.open;
+    const ch = b.close - prev, pc = prev ? (ch / prev) * 100 : 0;
+    const col = b.close >= b.open ? UP : DOWN, cc = ch >= 0 ? UP : DOWN;
+    const kv = (k, v) => `<span style="color:${col}"><span class="k">${k}</span>${fmt(v)}</span>`;
+    $("legend").innerHTML =
+      `<div class="l1">${symbol}<i>· ${tfLabel()} · FXCM</i></div>` +
+      `<div class="l2">${kv("O", b.open)}${kv("H", b.high)}${kv("L", b.low)}${kv("C", b.close)}` +
+      `<span style="color:${cc}">${ch >= 0 ? "+" : ""}${ch.toFixed(dec())} (${ch >= 0 ? "+" : ""}${pc.toFixed(2)}%)</span></div>`;
+  }
+  const lastLegend = () => legend(hovered != null ? hovered : bars.length - 1);
+  chart.subscribeCrosshairMove(p => {
+    hovered = p.time !== undefined && idx.has(p.time) ? idx.get(p.time) : null;
+    lastLegend();
   });
-  function markTf() { [...$("tfs").children].forEach(b => b.classList.toggle("on", b.dataset.tf === tf)); }
-  markTf();
-  $("symbol").onchange = e => { symbol = e.target.value; count = 500; localStorage.setItem("fx.symbol", symbol); load(true); };
 
-  function precisionFor(sym) { return sym.includes("JPY") ? 3 : 5; }
-  function applyPrecision() {
-    const p = precisionFor(symbol);
-    candles.applyOptions({ priceFormat: { type: "price", precision: p, minMove: Math.pow(10, -p) } });
-  }
-
-  function setStatus(kind, text) {
-    $("dot").className = kind; $("statustext").textContent = text;
-  }
-  function showError(msg) { const e = $("err"); e.style.display = msg ? "block" : "none"; e.textContent = msg || ""; }
-
+  // ---------- data ----------
   async function fetchCandles(n) {
-    const url = `/api/candles?symbol=${encodeURIComponent(symbol)}&tf=${tf}&count=${n}`;
-    const r = await fetch(url, { cache: "no-store" });
+    const r = await fetch(`/api/candles?symbol=${encodeURIComponent(symbol)}&tf=${tf}&count=${n}`, { cache: "no-store" });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
     return j;
   }
+  const norm = c => ({ ...c, time: shift(c.time) });
+  const reindex = () => { idx = new Map(bars.map((b, i) => [b.time, i])); };
 
-  function volColor(c) { return c.close >= c.open ? "rgba(38,166,154,.45)" : "rgba(239,83,80,.45)"; }
+  function reset() {
+    count = 500; exhausted = false; bars = []; reindex(); hovered = null; markAll(); load(true);
+  }
 
-  async function load(reset) {
+  async function load(isReset) {
     if (loading) return;
-    loading = true;
-    const id = ++reqId;
-    clearTimeout(pollTimer);
-    setStatus("", "loading…");
+    loading = true; const id = ++reqId; clearTimeout(pollTimer);
+    $("bar").classList.add("on"); if (isReset) setStatus("", "loading…");
     try {
-      const prev = reset ? null : chart.timeScale().getVisibleRange();
-      const j = await fetchCandles(count);
+      const keep = isReset ? null : chart.timeScale().getVisibleRange();
+      const asked = count;
+      const j = await fetchCandles(asked);
       if (id !== reqId) return;
-      showError("");
-      applyPrecision();
-      candles.setData(j.candles.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
-      volume.setData(j.candles.map(c => ({ time: c.time, value: c.volume || 0, color: volColor(c) })));
-      if (reset) chart.timeScale().fitContent();
-      else if (prev) chart.timeScale().setVisibleRange(prev);
-      source = j.source;
-      $("banner").style.display = source === "simulated" ? "block" : "none";
-      setStatus(source === "simulated" ? "sim" : "live", source === "simulated" ? "simulated" : "FXCM live");
-      updateLegend(j.candles[j.candles.length - 1]);
+      bars = j.candles.map(norm); reindex();
+      if (bars.length < asked) exhausted = true;
+      showError(""); makeMain(); syncIndicators();
+      if (isReset) {
+        const n = bars.length;
+        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - visibleBars()), to: n + 6 });
+      } else if (keep) chart.timeScale().setVisibleRange(keep);
+      setSource(j.source); lastLegend();
     } catch (e) {
-      setStatus("err", "error");
-      showError("Could not load data: " + e.message);
+      setStatus("err", "Error"); showError("Could not load data: " + e.message);
     } finally {
-      loading = false;
-      schedulePoll();
+      loading = false; $("bar").classList.remove("on"); schedulePoll();
     }
   }
 
-  function schedulePoll() {
-    clearTimeout(pollTimer);
-    pollTimer = setTimeout(poll, 3000);
-  }
+  function schedulePoll() { clearTimeout(pollTimer); pollTimer = setTimeout(poll, 3000); }
   async function poll() {
-    if (document.hidden || loading) return schedulePoll();
+    if (document.hidden || loading || !bars.length) return schedulePoll();
     const id = reqId;
     try {
       const j = await fetchCandles(3);
       if (id !== reqId) return;
-      for (const c of j.candles) {
-        try {
-          candles.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close });
-          volume.update({ time: c.time, value: c.volume || 0, color: volColor(c) });
-        } catch (_) { /* older than last bar */ }
+      for (const raw of j.candles.map(norm)) {
+        const last = bars[bars.length - 1];
+        if (raw.time < last.time) continue;
+        if (raw.time === last.time) bars[bars.length - 1] = raw; else { bars.push(raw); idx.set(raw.time, bars.length - 1); }
+        main.update(mapMain(raw));
+        if (vol) vol.update({ time: raw.time, value: raw.volume || 0, color: volColor(raw) });
+        INDS.filter(i => i.n && maSeries[i.id]).forEach(i => {
+          const v = sma(i.n, bars.length - 1); if (v != null) maSeries[i.id].update({ time: raw.time, value: v });
+        });
       }
-      showError("");
-      setStatus(j.source === "simulated" ? "sim" : "live", j.source === "simulated" ? "simulated" : "FXCM live");
-      if (!lastHover) updateLegend(j.candles[j.candles.length - 1]);
-    } catch (e) {
-      setStatus("err", "retrying…");
-    }
+      showError(""); setSource(j.source);
+      if (hovered == null) lastLegend();
+    } catch (_) { setStatus("err", "Retrying…"); }
     schedulePoll();
   }
 
-  // legend
-  let lastHover = false;
-  function fmt(v) { return v == null ? "" : v.toFixed(precisionFor(symbol)); }
-  function updateLegend(c) {
-    if (!c) { $("legend").innerHTML = ""; return; }
-    const col = c.close >= c.open ? "var(--up)" : "var(--down)";
-    $("legend").innerHTML =
-      `<b>${symbol} · ${(TFS.find(t => t[1] === tf) || [tf])[0]}</b>` +
-      `<span style="color:${col}">O ${fmt(c.open)}</span><span style="color:${col}">H ${fmt(c.high)}</span>` +
-      `<span style="color:${col}">L ${fmt(c.low)}</span><span style="color:${col}">C ${fmt(c.close)}</span>`;
-  }
-  chart.subscribeCrosshairMove(p => {
-    const d = p.seriesData && p.seriesData.get(candles);
-    lastHover = !!d;
-    if (d) updateLegend(d);
-  });
-
-  // load more history when scrolling to the left edge
+  // load older history when scrolling to the left edge; show "jump to latest" when scrolled away
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
-    if (!r || loading || count >= MAX_COUNT) return;
-    if (r.from < 10) { count = Math.min(MAX_COUNT, count * 2); load(false); }
+    if (!r || !bars.length) return;
+    $("live").style.display = r.to < bars.length - 3 ? "block" : "none";
+    if (!loading && !exhausted && count < MAX_COUNT && r.from < 10) { count = Math.min(MAX_COUNT, count * 2); load(false); }
   });
 
-  load(true);
+  applyTheme(); markAll(); load(true);
 })();
 </script>
 </body>
