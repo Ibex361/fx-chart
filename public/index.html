@@ -282,7 +282,7 @@
   let count = 500, exhausted = false, loading = false, reqId = 0, pollTimer = null;
   let main = null, vol = null, maSeries = {};
   const alertLines = new Map();
-  let alerts = [], adrag = null, adlgOpen = false;
+  let alerts = [], adrag = null, adlgOpen = false, activePtr = null;
 
   $("symbol").value = symbol;
   if ($("symbol").value !== symbol) { symbol = "EUR/USD"; $("symbol").value = symbol; }
@@ -893,6 +893,9 @@
 
   chartEl.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // a drag is already in progress with another finger: ignore the extra finger entirely
+    if (drag || adrag || (drawing && drawing.phase === "drag")) { if (e.pointerId !== activePtr) { e.preventDefault(); e.stopPropagation(); } return; }
+    activePtr = e.pointerId;
     const px = local(e); if (!inPane(px)) return;
     touchLike = e.pointerType !== "mouse";
     if (tool === "alert") { block(e); alertPick(px); return; }
@@ -927,6 +930,7 @@
   const CUR = { nw: "nwse", se: "nwse", ne: "nesw", sw: "nesw", n: "ns", s: "ns", e: "ew", w: "ew", move: "move" };
 
   window.addEventListener("pointermove", e => {
+    if ((drag || drawing) && e.pointerId !== activePtr) return;
     const px = local(e);
     if (drag) {
       const dx = px.x - drag.start.x, dy = px.y - drag.start.y, b = { ...drag.box0 }, m = drag.mode;
@@ -950,6 +954,7 @@
     } else if (wrapEl.dataset.cur) wrapEl.dataset.cur = "";
   });
   function pointerEnd(e) {
+    if ((drag || drawing || adrag) && e.pointerId !== activePtr) return;
     if (drag) { drag = null; save(); unblockSoon(); return; }
     if (drawing && drawing.phase === "drag") {
       const px = local(e);
@@ -958,7 +963,7 @@
     } else if (blocking) unblockSoon();
   }
   window.addEventListener("pointerup", pointerEnd);
-  window.addEventListener("pointercancel", () => { drag = null; if (adrag) { adrag = null; syncAlertLines(); } unblockSoon(); });
+  window.addEventListener("pointercancel", e => { if (e.pointerId !== activePtr) return; drag = null; if (adrag) { adrag = null; syncAlertLines(); } unblockSoon(); });
 
   window.addEventListener("keydown", e => {
     const t = e.target && e.target.tagName;
@@ -1292,6 +1297,7 @@
     return true;
   }
   window.addEventListener("pointermove", e => {
+    if (adrag && e.pointerId !== activePtr) return;
     const px = local(e);
     if (adrag) {
       if (Math.abs(px.y - adrag.start.y) > 3) adrag.moved = true;
@@ -1310,8 +1316,8 @@
     const p = main && main.coordinateToPrice(+$("addal").dataset.y); $("addal").classList.remove("show");
     if (p != null) openAlertDlg({ symbol, level: p });
   });
-  window.addEventListener("pointerup", async () => {
-    if (!adrag) return;
+  window.addEventListener("pointerup", async e => {
+    if (!adrag || e.pointerId !== activePtr) return;
     const d = adrag; adrag = null;
     if (!d.moved) { syncAlertLines(); return; }
     const lv = +d.level.toFixed(dec()), old = d.a.level; d.a.level = lv;
